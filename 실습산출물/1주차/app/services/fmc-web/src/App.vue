@@ -1,5 +1,5 @@
 <!-- 앱 껍데기: 상단 바(제목·가상 데이터 표시·화면 탭·라인 상태·시각·API 모드·화면 ID) + 시연 줄(모든 화면) + 현재 화면
-  W1-P3-06 S: 좁은 창(1240px 미만)에서는 상단 바가 2줄 — 1줄 로고·이름·상태·시각, 2줄 화면 탭(넘치면 탭 줄만 가로 스크롤).
+  W1-P3-06 S: 좁은 창(1240px 미만)에서는 상단 바가 2줄 — 1줄 이름·상태·시각, 2줄 화면 탭(넘치면 탭 줄만 가로 스크롤).
     화면 ID(SCR-nn)는 화면 위에 떠 있던 고정 글자(아래 글자를 가림)를 빼고 상단 바 끝에 둔다.
     상단 바 + 시연 줄 높이를 --chrome-h로 내보낸다(질문 화면이 남은 높이를 채우는 데 씀). -->
 <script setup lang="ts">
@@ -51,7 +51,6 @@ const md = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }
 <template>
   <div ref="chrome" class="chrome">
   <header class="top">
-    <img class="logo" src="@/assets/logo.webp" alt="로고" data-testid="logo" />
     <strong class="name" title="FMC 모니터링 · 라인 1 · PECVD SiN">FMC 모니터링</strong>
     <span class="muted line-name">라인 1 · PECVD SiN</span>
     <span class="virtual-tag" data-testid="virtual-badge" title="FMC-F007-AC3">가상 데이터 · 시뮬레이터</span>
@@ -79,7 +78,6 @@ const md = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }
 
 <style scoped>
 .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 0; min-height: 56px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.logo { height: 30px; width: auto; flex: none; display: block; } /* 3840×969 투명 배경 — 회색 상단 바 위에 그대로 */
 .name { font-size: var(--fs-title); }
 .top > * { flex: none; }
 .tabs { display: flex; align-self: stretch; min-height: 56px; margin-left: 8px; }
