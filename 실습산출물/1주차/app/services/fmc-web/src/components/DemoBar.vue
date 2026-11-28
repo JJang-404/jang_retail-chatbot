@@ -2,7 +2,7 @@
   시연 줄(모든 화면 위, W1-P3-06 §4·Q) — 장비 고르기 + 체크 박스 8개(값 이상 A05~A08 · 경로 LINK·장비 PC·수집기·지연) + [정상으로] [전체 정상으로].
   체크 = 그 장비에 그 종류 주입, 해제 = 그 주입 하나만 해제. 체크 상태는 /demo/state(주입 목록)를 따른다 — 여러 종류가 함께 걸린다.
   실제: POST /api/demo/inject {equipment_id, kind} · POST /api/demo/clear {equipment_id, kind?} (fmc-live 8090, 로컬 전용) → 15초 안 화면 반영(FMC-F008-AC5).
-  목업: 브라우저 안 시뮬레이터(값 이상은 직전 5매부터, 끊김은 90초 전부터 조용함 — 시간 압축).
+  목업: 브라우저 안 시뮬레이터(값 이상은 주입 뒤 웨이퍼마다 서서히, 끊김은 90초 전부터 조용함 — 시간 압축).
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
@@ -64,7 +64,7 @@ const flush = computed(() => {
     </fieldset>
     <button data-testid="demo-clear" :disabled="mon.busy || !eqInjected" @click="mon.clear(eq)">정상으로({{ eq }})</button>
     <button v-if="injected.length" data-testid="demo-clear-all" :disabled="mon.busy" @click="mon.clear()">전체 정상으로</button>
-    <span class="muted small note">{{ apiMode === 'mock' ? '목업 시뮬레이터 · 값 이상은 직전 5매부터 적용' : `fmc-live 8090 · 웨이퍼 15초/매 · 화면 ${POLL_MS / 1000}초마다 조회` }}</span>
+    <span class="muted small note">{{ apiMode === 'mock' ? '목업 시뮬레이터 · 값 이상은 주입 뒤 웨이퍼마다 서서히(15초/매)' : `fmc-live 8090 · 웨이퍼 15초/매 · 화면 ${POLL_MS / 1000}초마다 조회` }}</span>
     <div class="now small" data-testid="demo-injected">
       <template v-if="injected.length">
         <span class="lab">주입 중 {{ injected.length }}건:</span>

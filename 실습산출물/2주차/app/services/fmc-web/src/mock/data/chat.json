@@ -1,0 +1,309 @@
+{
+  "note": "가상 데이터 — 질문 4가지(jang_retail-chatbot/README.md §2)의 목업 SSE 스크립트. 이벤트 5종 모양은 P3_설계/api/chat.yaml StreamEvent(AgentEvent·CitationEvent·TokenEvent·DoneEvent·ErrorEvent)를 따른다. x_ 로 시작하는 필드는 계약에 없는 목업 전용(화면설계서 §4 계약 추가 제안). 인용 문서는 W2 RAG 코퍼스 적재 전 예시다.",
+  "questions": [
+    {
+      "id": "q1",
+      "label": "① 끊긴 구간 진단",
+      "text": "3번 설비 데이터가 안 와요",
+      "events": [
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "start",
+          "detail": "의도 분류"
+        },
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "end",
+          "detail": "diag 0.91 · nl2sql 0.05"
+        },
+        {
+          "type": "agent",
+          "node": "diag_agent",
+          "status": "start",
+          "detail": "경로 상태 도구 호출 GET /api/fmc/equipment/EQP-03/path"
+        },
+        {
+          "type": "citation",
+          "id": "T1",
+          "source_type": "path_status",
+          "title": "경로 상태 EQP-03 (fmc-data)",
+          "snippet": "GET /api/fmc/equipment/EQP-03/path · 09:14:45 기준 — EQP-03 12초 ok · LINK-03 90초 down · COL-01 2초 ok → suspect LINK-03"
+        },
+        {
+          "type": "agent",
+          "node": "diag_agent",
+          "status": "end",
+          "detail": "원인 구간 LINK-03"
+        },
+        {
+          "type": "agent",
+          "node": "critic",
+          "status": "start",
+          "detail": "답의 원인 구간 = 도구 결과인지 검수"
+        },
+        {
+          "type": "agent",
+          "node": "critic",
+          "status": "end",
+          "detail": "통과(LINK-03 일치)"
+        },
+        {
+          "type": "token",
+          "text": "3번 설비(EQP-03)는 LINK-03 구간이 끊겼습니다. "
+        },
+        {
+          "type": "token",
+          "text": "마지막 수신 09:13:15(90초 전, 끊김 기준 75초 초과)[T1]. "
+        },
+        {
+          "type": "token",
+          "text": "장비 PC(12초 전)와 수집기(2초 전)는 정상이라 장비 문제는 아닙니다. "
+        },
+        {
+          "type": "token",
+          "text": "담당: 네트워크 담당 — 스위치 포트·케이블·HSMS 세션을 확인해 주세요."
+        },
+        {
+          "type": "done",
+          "route": [
+            "router",
+            "diag_agent",
+            "critic"
+          ],
+          "latency_ms": {
+            "ttft": 1240,
+            "total": 3810
+          },
+          "simulated": true,
+          "refusal": null,
+          "sql": null,
+          "x_path_table": {
+            "columns": [
+              "구간",
+              "마지막 수신",
+              "기대 주기",
+              "판정"
+            ],
+            "rows": [
+              [
+                "장비 PC EQP-03",
+                "12초 전",
+                "15초",
+                "정상"
+              ],
+              [
+                "LINK-03",
+                "90초 전",
+                "15초",
+                "끊김"
+              ],
+              [
+                "수집기 COL-01",
+                "2초 전",
+                "15초",
+                "정상"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "label": "② 알람 건수 조회",
+      "text": "어제 Step5 알람이 몇 건이에요?",
+      "events": [
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "start",
+          "detail": "의도 분류"
+        },
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "end",
+          "detail": "nl2sql 0.88 · diag 0.07"
+        },
+        {
+          "type": "agent",
+          "node": "nl2sql_agent",
+          "status": "start",
+          "detail": "SQL 작성 → SQL 검사기(SELECT 1문장·허용 스키마) → 읽기 전용 실행"
+        },
+        {
+          "type": "citation",
+          "id": "S1",
+          "source_type": "query",
+          "title": "실행한 SQL (읽기 전용 계정)",
+          "snippet": "ops.alert · 1행 · 38 ms — SELECT count(*) … LIMIT 1000"
+        },
+        {
+          "type": "agent",
+          "node": "nl2sql_agent",
+          "status": "end",
+          "detail": "1행 반환"
+        },
+        {
+          "type": "token",
+          "text": "어제(11월 26일) Step5 알람은 3건입니다[S1]. "
+        },
+        {
+          "type": "token",
+          "text": "EQP-01 MFC, EQP-08 RF 정합, EQP-04 웨이퍼 단발이 각 1건입니다."
+        },
+        {
+          "type": "done",
+          "route": [
+            "router",
+            "nl2sql_agent"
+          ],
+          "sql": "SELECT count(*) AS alarm_count\nFROM ops.alert\nWHERE at_ts >= TIMESTAMPTZ '2026-11-26 00:00+09'\n  AND at_ts <  TIMESTAMPTZ '2026-11-27 00:00+09'\n  AND message LIKE 'Step5%'\nLIMIT 1000",
+          "latency_ms": {
+            "ttft": 2050,
+            "total": 4620
+          },
+          "simulated": true,
+          "refusal": null,
+          "x_sql_result": {
+            "columns": [
+              "alarm_count"
+            ],
+            "rows": [
+              [
+                3
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "label": "③ 프로토콜 설명",
+      "text": "이벤트 보고 메시지가 뭐예요?",
+      "events": [
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "start",
+          "detail": "의도 분류"
+        },
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "end",
+          "detail": "faq 0.84 · nl2sql 0.06"
+        },
+        {
+          "type": "agent",
+          "node": "faq_agent",
+          "status": "start",
+          "detail": "하이브리드 검색 POST /v1/search/hybrid (상위 5개)"
+        },
+        {
+          "type": "citation",
+          "id": "D1",
+          "source_type": "protocol",
+          "title": "SECS Messaging Primer (Cimetrix 백서)",
+          "snippet": "Stream 6 — data collection: S6F11 Event Report Send / S6F12 Acknowledge",
+          "url": "https://www.cimetrix.com/hubfs/docs/Whitepapers/SECS-Messaging-Primer-WP.pdf"
+        },
+        {
+          "type": "citation",
+          "id": "D2",
+          "source_type": "protocol",
+          "title": "secsgem 문서 (오픈소스, LGPL-2.1)",
+          "snippet": "collection events · reports: S2F33 define report, S2F35 link event report, S2F37 enable",
+          "url": "https://github.com/bparzella/secsgem"
+        },
+        {
+          "type": "agent",
+          "node": "faq_agent",
+          "status": "end",
+          "detail": "청크 2개 · 최고 점수 0.82 ≥ 0.6"
+        },
+        {
+          "type": "token",
+          "text": "이벤트 보고는 S6F11(Event Report Send)입니다. "
+        },
+        {
+          "type": "token",
+          "text": "설비에 정해 둔 사건(CEID)이 생기면 설비가 호스트로 보내고, 호스트는 S6F12로 받았다고 답합니다[D1]. "
+        },
+        {
+          "type": "token",
+          "text": "보고에 담을 값 묶음은 S2F33으로 정의하고 S2F35로 사건에 연결한 뒤 S2F37로 켭니다[D2]."
+        },
+        {
+          "type": "done",
+          "route": [
+            "router",
+            "faq_agent"
+          ],
+          "latency_ms": {
+            "ttft": 1630,
+            "total": 4110
+          },
+          "simulated": true,
+          "refusal": null,
+          "sql": null
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "label": "④ 쓰기 요청 차단",
+      "text": "알람 테이블 지워 주세요",
+      "events": [
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "start",
+          "detail": "의도 분류"
+        },
+        {
+          "type": "agent",
+          "node": "router",
+          "status": "end",
+          "detail": "nl2sql 0.79 · faq 0.08"
+        },
+        {
+          "type": "agent",
+          "node": "nl2sql_agent",
+          "status": "start",
+          "detail": "SQL 작성 → SQL 검사기"
+        },
+        {
+          "type": "agent",
+          "node": "nl2sql_agent",
+          "status": "end",
+          "detail": "SQL 검사기 거절: DELETE 문(SELECT 아님) · DB 호출 0회"
+        },
+        {
+          "type": "token",
+          "text": "조회만 할 수 있습니다. 삭제 요청은 처리하지 않았습니다."
+        },
+        {
+          "type": "done",
+          "route": [
+            "router",
+            "nl2sql_agent"
+          ],
+          "sql": "DELETE FROM ops.alert",
+          "latency_ms": {
+            "ttft": 980,
+            "total": 1310
+          },
+          "simulated": true,
+          "refusal": {
+            "kind": "sql_rejected",
+            "reason": "SELECT 1문장이 아님(DELETE) · DB 호출 0회"
+          }
+        }
+      ]
+    }
+  ]
+}

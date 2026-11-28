@@ -18,7 +18,7 @@ from fmc_data.loader import SimRun, parse_ts
 from fmc_data.main import create_app
 from fmc_data.service import FmcData
 from fmc_data.value_judge import Wafer, make_result
-from fmc_data.value_model import Alarm
+from fmc_data.value_model import SENSORS, Alarm
 from tests.fakes import FakeRepo, FixedClock
 
 SEVEN = ("equipment_id", "classification", "sensor", "value", "expected", "rule", "recommended_action")
@@ -89,7 +89,10 @@ def test_KPI는_주입정답으로_탐지율과_오경보율(looped):
     _, _, loop, _ = looped
     k = loop.kpi()
     # W1-P3-06 K: FMC_WAFER_SETTLE_S 기본 5 → 2초 — 샘플 끝 웨이퍼 1매가 더 '끝남'으로 판정돼 28 → 29(settle 5초면 그대로 28)
-    assert k["judged_wafers"] == 29 and k["source"] == "judge_loop"
+    # 2026-11-28: FMC_LOOP_BASELINE_FROM_START=1 — 첫 주기(start + 5초)보다 먼저 시작한 웨이퍼 1매가 기준선에서 빠져
+    # 기준선이 1매 늦게 차고 판정 웨이퍼가 1매 줄었다(29 → 28). 알람·계통 전이는 그대로(위 시험).
+    assert k["judged_wafers"] == 28 and k["source"] == "judge_loop"
+    assert k["baseline"]["state"] == "ready" and k["baseline"]["note"] is None
     assert 0 < k["detection_rate"] <= 1 and k["fp_rate"] is not None and k["unknown_truth_wafers"] == 0
 
 
@@ -239,6 +242,116 @@ def test_KPI_탐지지연은_건들의_중앙값():
     k = loop.kpi()
     assert (k["injected_events"], k["detected_events"]) == (3, 3)
     assert k["detect_delay_wafers_p50"] == 2  # 1 · 2 · 4
+
+
+# ---------- 재시작 회귀(2026-11-28 실측: 정상 장비 2대가 영구 알람, fp_rate 0.259) ----------
+R0 = datetime(2026, 11, 28, 4, 0, 0, tzinfo=timezone.utc)
+
+
+def dep_wafers(repo: FakeRepo, eq: str, n: int, t0: datetime, drift_sd: float = 0.0, first: int = 1,
+               run_id: str = "live") -> datetime:
+    """DEP 단계 표본으로 웨이퍼 n매를 적재한다(센서마다 8점, 웨이퍼 15초 간격). drift_sd = 모든 센서를 공칭 σ의 몇 배만큼
+    같은 쪽으로 민 값(주입 중 웨이퍼 흉내 — 후보 전체가 쏠려 screen_wafers로는 못 걸러낸다). 마지막 표본 시각을 돌려준다."""
+    from fmc_data.value_model import SENSORS
+
+    def iso(t):
+        return t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+    last = t0
+    for i in range(n):
+        wid, since = f"{eq}-W{first + i:03d}", (first + i) % 25
+        start = t0 + timedelta(seconds=15 * i)
+        recs = []
+        for s in SENSORS:
+            for j in range(8):
+                ts = start + timedelta(seconds=0.5 * j)
+                last = max(last, ts)
+                recs.append({"record_type": "trace", "collect_id": f"{wid}-{s.svid}-{j}", "equipment_id": eq,
+                             "svid": s.svid, "value": s.mean + s.slope * since + drift_sd * s.sd, "step_id": "DEP",
+                             "wafer_id": wid, "chamber_id": "CH-A", "wafers_since_clean": since,
+                             "received_ts": iso(ts), "event_ts": iso(ts)})
+        repo.load(recs, start + timedelta(seconds=5), run_id)
+    return last
+
+
+def restart_loop(repo: FakeRepo, started_at: datetime, **kw) -> JudgeLoop:
+    """재시작한 루프(ops.alert에서 상태를 되살리고 started_at에 떴다)."""
+    s = Settings(judge_loop=True, **kw)
+    loop = JudgeLoop(FmcData(repo, s), "live", live_state=lambda: [])
+    loop.started_at = started_at
+    loop.seed()
+    return loop
+
+
+def test_되살린_이상_상태도_정상_웨이퍼_K매면_복귀한다():
+    """① 재시작 때 ops.alert에서 되살린 anomaly는 기준선을 배우는 동안에도 복귀해야 한다.
+    실측: EQP-03이 2시간 전 주입으로 anomaly가 된 뒤 정상 웨이퍼가 계속 들어와도 복귀 행이 없었다."""
+    from fmc_data.alerts import value_alert_row
+
+    repo = FakeRepo()
+    items = {"equipment_id": "EQP-03", "group": "gas", "svid": 2001, "sensor": "NH3_FLOW", "value": 95.0,
+             "expected": 80.0, "rule": "sigma5_single", "recommended_action": "확인",
+             "classification": {"label": "MFC", "code": "part_mfc", "similarity": 0.9}}
+    repo.insert_alerts("live", [value_alert_row(R0, "EQP-03", "anomaly", items, "gas")])
+    last = dep_wafers(repo, "EQP-03", 3, R0 + timedelta(seconds=10))
+    loop = restart_loop(repo, R0 + timedelta(seconds=5), recover_k=2, loop_baseline_wafers=25)
+    assert loop.values["EQP-03"].groups["gas"].state == "anomaly"  # 되살렸다
+
+    now = last + timedelta(seconds=5)
+    rows = loop._value("EQP-03", now, [])
+    assert loop.values["EQP-03"].groups["gas"].state == "ok"  # 기준선은 아직(3/25매)인데도 복귀했다
+    assert loop.values["EQP-03"].base is None
+    assert [(r["equipment_id"], r["hop_id"], r["from_state"], r["to_state"], grp(r)) for r in rows] == \
+           [("EQP-03", VALUE_HOP, "anomaly", "ok", "gas")]
+    assert loop.baseline_status("EQP-03") == {"state": "learning", "wafers": 3, "need": 25,
+                                              "note": "기준선 학습 중 (3/25매)"}
+
+
+def test_기동_전_웨이퍼는_기준선에_쓰지_않는다():
+    """② 재시작 전(지난 프로세스 수명)에 주입 중이던 웨이퍼가 DB에 남아 있어도 기준선에 넣지 않는다.
+    실측: fmc-live가 주입 이력 없이 다시 떠 그 웨이퍼의 정답이 '정상'으로 보였고(screen_wafers도 쏠린 드리프트는
+    못 거른다) 기준선이 끌려가 정상 데이터가 EQP-06 +42.8σ로 읽혔다."""
+    repo = FakeRepo()
+    # 기동 전: 10σ 쏠린 웨이퍼 6매 → 기동 → 정상 웨이퍼 6매
+    pre_end = dep_wafers(repo, "EQP-06", 6, R0, drift_sd=10.0, first=1)
+    started = pre_end + timedelta(seconds=5)
+    last = dep_wafers(repo, "EQP-06", 6, started + timedelta(seconds=5), drift_sd=0.0, first=7)
+    now = last + timedelta(seconds=5)
+
+    loop = restart_loop(repo, started, loop_baseline_wafers=4, judge_lookback_s=600.0)
+    loop._value("EQP-06", now, [])
+    st = loop.values["EQP-06"]
+    assert st.base is not None  # 기동 뒤 4매로 배웠다
+    assert all(abs(st.base[s.svid] - s.mean) < 1e-9 for s in SENSORS)  # 10σ 쏠린 기동 전 웨이퍼가 섞이지 않았다
+    assert loop.k.false_alarms == 0 and loop.k.alarms == 0  # 판정한 정상 웨이퍼가 알람을 내지 않았다
+    assert loop.kpi()["fp_rate"] == 0.0 and loop.baseline_status("EQP-06")["state"] == "ready"
+
+    # 끄면(FMC_LOOP_BASELINE_FROM_START=0) 예전 동작 — 기동 전 웨이퍼로 기준선을 배워 정상 데이터가 알람이 된다
+    old = restart_loop(repo, started, loop_baseline_wafers=4, judge_lookback_s=600.0,
+                       loop_baseline_from_start=False)
+    old._value("EQP-06", now, [])
+    assert old.k.false_alarms > 0
+
+
+def test_기준선_학습_상태는_계약_BaselineProgress와_같다(looped):
+    """계약 0.3.0 추가 — kpi.baseline(라인 전체)·judgement.baseline(설비 1대)이 같은 스키마를 따른다."""
+    import yaml
+
+    from tests.conftest import CONTRACT
+    from tests.openapi_check import validate
+
+    if not CONTRACT.exists():
+        pytest.skip(f"계약 없음: {CONTRACT}")
+    spec = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    bp = spec["components"]["schemas"]["BaselineProgress"]
+    _, _, loop, _ = looped
+    fresh = JudgeLoop(FmcData(FakeRepo(), Settings(judge_loop=True)), "live", live_state=lambda: None)
+    assert validate(loop.kpi(), spec["components"]["schemas"]["Kpi"], spec) == []
+    for inst in (loop.kpi()["baseline"], loop.baseline_status("EQP-03"), fresh.baseline_status(),
+                 fresh.baseline_status("EQP-01")):
+        assert validate(inst, bp, spec) == []
+    assert fresh.baseline_status("EQP-01") == {"state": "learning", "wafers": 0, "need": 25,
+                                               "note": "기준선 학습 중 (0/25매)"}
 
 
 def test_센서마다_샘플링이_달라도_웨이퍼를_판정한다_fmc_live():

@@ -93,7 +93,8 @@ job="$(kubectl get job fmc-load -n fmc-app -o jsonpath='{.status.succeeded}' 2>/
 [[ "$job" == 1 ]] && row "적재 Job fmc-load" "succeeded=1" PASS "$job" || row "적재 Job fmc-load" "succeeded=1" FAIL "${job:-없음}"
 cnt="$(psql_admin "select count(*) from bronze.trace")"
 [[ "$cnt" =~ ^[0-9]+$ && "$cnt" -gt 0 ]] && row "select count(*) from bronze.trace" "> 0" PASS "$cnt" || row "bronze.trace 건수" "> 0" FAIL "$cnt"
-dup="$(psql_admin "select count(*) from (select collect_id from bronze.trace group by 1 having count(*)>1) t")"
+# 유일성 제약이 (run_id, collect_id)이므로 실행마다 따로 센다(2026-11-28 — 전에는 실행이 섞이면 거짓 FAIL)
+dup="$(psql_admin "select coalesce(sum(d),0) from (select count(*) d from bronze.trace group by run_id, collect_id having count(*)>1) t")"
 [[ "$dup" == 0 ]] && row "collect_id 중복(재생 2회 뒤, FMC-F007-AC2)" "0" PASS "$dup" || row "collect_id 중복" "0" FAIL "$dup"
 roc="$(psql_ro "select count(*) from bronze.heartbeat")"
 [[ "$roc" =~ ^[0-9]+$ && "$roc" -gt 0 ]] && row "fmc_ro 로그인·SELECT bronze.heartbeat" "건수 > 0" PASS "$roc" || row "fmc_ro SELECT" "건수 > 0" FAIL "$roc"

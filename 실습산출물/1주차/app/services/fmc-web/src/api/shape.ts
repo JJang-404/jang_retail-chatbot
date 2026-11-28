@@ -9,8 +9,8 @@
  */
 import { toHopState, toPathFault } from './real/adapt'
 import type {
-  EquipmentSnapshot, LineSummary, LiveAlert, LiveEquipment, LiveState, RawEquipmentSummary, RawPathFault, SensorInfo, SnapshotSensor, SnapshotSensorState,
-  SqlExample, Trace, Trend, TrendPoint, TttmRow, ValueAlarm, ValueAnomalyBrief,
+  EquipmentSnapshot, LineSummary, LiveAlert, LiveEquipment, LiveState, LogLevel, LogLine, LogSource, LogsResult, RawEquipmentSummary, RawPathFault,
+  SensorInfo, SnapshotSensor, SnapshotSensorState, SqlExample, Trace, Trend, TrendPoint, TttmRow, ValueAlarm, ValueAnomalyBrief,
 } from './types'
 
 /** {items:[…]} 또는 맨 배열 → 배열. 둘 다 아니면 빈 배열 */
@@ -132,6 +132,33 @@ export function normLineSummary(b: LineSummary): LineSummary {
     injected_events: num(k.injected_events) ?? undefined, detected_events: num(k.detected_events) ?? undefined,
     // 없음(이전 서버) = undefined → 탐지 지연 타일 숨김 · null(아직 알람 없음) = '—'
     detect_delay_wafers_p50: k.detect_delay_wafers_p50 === undefined ? undefined : num(k.detect_delay_wafers_p50) } }
+}
+
+const LOG_SOURCES: LogSource[] = ['trace', 'heartbeat', 'alert']
+const LOG_LEVELS: LogLevel[] = ['info', 'warn', 'alarm']
+
+/**
+ * 수집 로그(GET /api/fmc/logs, 계약 0.3.0) → 화면 모양. 모르는 종류·심각도는 trace·info 로 둔다(화면이 다시 판정하지 않는다).
+ * 서버가 {items,truncated,simulated} 대신 맨 배열을 주면 truncated=false 로 본다.
+ */
+export function normLogs(body: unknown, limit: number): LogsResult {
+  const b = (body ?? {}) as { truncated?: unknown; simulated?: unknown }
+  const raw = items<Record<string, unknown>>(body)
+  const lines: LogLine[] = raw.map((x) => ({
+    ts: String(x.ts ?? ''),
+    source: LOG_SOURCES.includes(x.source as LogSource) ? (x.source as LogSource) : 'trace',
+    level: LOG_LEVELS.includes(x.level as LogLevel) ? (x.level as LogLevel) : 'info',
+    equipment_id: String(x.equipment_id ?? '—'),
+    hop_id: typeof x.hop_id === 'string' ? x.hop_id : null,
+    wafer_id: typeof x.wafer_id === 'string' ? x.wafer_id : null,
+    text: String(x.text ?? ''),
+    detail: x.detail && typeof x.detail === 'object' ? (x.detail as Record<string, unknown>) : null,
+  }))
+  return {
+    items: lines,
+    truncated: typeof b.truncated === 'boolean' ? b.truncated : lines.length >= limit,
+    simulated: b.simulated === true,
+  }
 }
 
 export const normSensors = (body: unknown) => items<SensorInfo>(body)

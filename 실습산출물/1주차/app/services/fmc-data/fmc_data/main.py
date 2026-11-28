@@ -275,6 +275,18 @@ def create_app(settings: Settings | None = None, repo: Repo | None = None, clock
     ):
         return await run_in_threadpool(svc.alerts, equipment_id, since, until, limit, run_id)
 
+    @app.get("/api/fmc/logs", tags=["data"], operation_id="listLogs",
+             summary="수집 로그 — 최근 기록을 시간 역순 한 줄씩(0.3.0, W1-P3-06 T)")
+    async def list_logs(
+        limit: Annotated[int, Query(ge=1, le=300)] = 200,
+        equipment_id: Annotated[str | None, Query(pattern=ID_PATTERN)] = None,
+        source: Annotated[Literal["trace", "heartbeat", "alert"] | None, Query()] = None,
+        level: Annotated[Literal["info", "warn", "alarm"] | None, Query()] = None,
+        q: Annotated[str | None, Query(max_length=100)] = None,
+        run_id: RunIdQuery = None,
+    ):
+        return await run_in_threadpool(svc.logs, equipment_id, source, level, q, limit, run_id)
+
     @app.get("/healthz", tags=["ops"], operation_id="fmcDataHealth",
              summary="준비 상태(PostgreSQL 연결). FMC-F009-AC2 verify_dev 대상")
     async def healthz():

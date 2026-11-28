@@ -1,0 +1,157 @@
+# api-gateway 설정 (FMC W1-P4-02) — 사용자 관문(FC-02). 라우팅·타임아웃·CORS·헬스·로그.
+#
+# 출처(J-6): 리테일 실습산출물/1주차/app/services/api-gateway/src/main/resources/application.yml 을 복사해 고침.
+#   바뀐 점: catalog 라우트 → fmc 라우트(/api/fmc/**, GET만, 5초), chat-stream 120초 → 180초,
+#            Swagger 통합 UI·docs-* 라우트·api-root-redirect 삭제(설계서 §2.1 "1주차 FMC에서 두지 않는다"),
+#            CORS 기본 출처 = fmc-web 개발 서버(5183), 대상 기본값 = 로컬 주소(클러스터 주소는 Deployment env로).
+# 근거: P3_설계/W1-P3-01_아키텍처설계서.md §2.1 라우팅 표 · §2.2 공통 정책 · §3.3 타임아웃 예산.
+# W1-P3-06(2026-11-27) 추가: fmc-sql(POST /api/fmc/sql)·fmc-preprocess(PUT /api/fmc/preprocess/config) 두 쓰기 경로만 열고
+#   (그 밖 /api/fmc/** 쓰기 메서드는 계속 404), 시연 제어 demo(/api/demo/** → fmc-live /demo/**, 로컬 전용) 추가.
+#
+# 모든 값은 ${환경변수:기본값} — 기본값은 로컬 실행용 안전값만 둔다. K8s에서는 Deployment env로 덮어쓴다.
+#
+# 설정 키 확인 출처(R-4). 리테일 W1-P4-02에서 2026-11-14 확인한 것과 같은 키만 쓴다.
+#  - 접두사 spring.cloud.gateway.server.webflux.* (routes, httpclient.*, globalcors.*, streaming-media-types)
+#    https://docs.spring.io/spring-cloud-gateway/reference/appendix.html (Common application properties)
+#  - 라우트별 타임아웃 metadata.response-timeout / connect-timeout (ms)
+#    https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/http-timeouts-configuration.html
+#  - Method 조건(Method=GET), Path 조건, StripPrefix 필터(W1-P3-06 /api/demo/** → /demo/**)
+#    https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/gatewayfilter-factories/stripprefix-factory.html
+#    https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/request-predicates-factories.html
+#  - CORS: https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/cors-configuration.html
+#  - 구조화 로그 logging.structured.format.console: https://docs.spring.io/spring-boot/reference/features/logging.html
+#  - 헬스 프로브 management.endpoint.health.probes.enabled:
+#    https://docs.spring.io/spring-boot/reference/actuator/endpoints.html (Kubernetes Probes)
+#  - SSE에서 response-timeout 의미(설계서 §2.2 확인 필요) → 테스트 SseTimeoutSemanticsTests로 실측(결과는 W1-P4-02 검증 문서).
+
+server:
+  port: ${SERVER_PORT:8080}
+  # SSE 무버퍼: 응답 압축을 켜면 이벤트가 압축 버퍼에 모였다가 늦게 나간다
+  compression:
+    enabled: false
+  shutdown: graceful
+
+spring:
+  application:
+    name: api-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  reactor:
+    # Reactor Context의 requestId를 MDC로 복원(io.micrometer:context-propagation)
+    context-propagation: auto
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # 하위 서비스 호출 HTTP 클라이언트(Reactor Netty) 전역값. 라우트 metadata가 덮어쓴다.
+          httpclient:
+            connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}   # 연결 2초(ms) [R]
+            response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:10s}      # 기본 응답 10초(Duration)
+            compression: false
+          # 이 형식의 응답은 청크마다 즉시 flush(무버퍼)
+          streaming-media-types:
+            - text/event-stream
+            - application/x-ndjson
+          # CORS — 개발용 fmc-web(Vite 5183)만 허용. 운영은 Ingress 같은 출처라 쓰이지 않는다.
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                # 쉼표로 여러 출처: CORS_ALLOWED_ORIGINS=http://localhost:5183,http://127.0.0.1:5183
+                allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5183}
+                # chat.yaml(GET·POST·PUT) + fmc-data.yaml(GET·POST /sql·PUT /preprocess/config) + demo(GET·POST) + preflight
+                allowed-methods: GET,POST,PUT,OPTIONS
+                allowed-headers: '*'
+                exposed-headers: X-Request-Id
+                allow-credentials: false
+                max-age: 3600
+          # 라우트 — 설계서 §2.1. order가 작을수록 먼저 평가(chat-stream이 chat보다 먼저).
+          # 경로 변환 없음: 하위 서비스가 /api/chat/**, /api/fmc/** 를 그대로 노출한다.
+          routes:
+            # SSE 채팅 스트림 — 180초, 무버퍼(streaming-media-types)
+            - id: chat-stream
+              uri: ${CHAT_SERVICE_URL:http://localhost:8081}
+              order: 0
+              predicates:
+                - Path=/api/chat/stream
+                - Method=POST
+              metadata:
+                response-timeout: ${CHAT_STREAM_RESPONSE_TIMEOUT_MS:180000}   # 180초(ms) [신규] §3.3
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            # 대화·메시지·피드백 REST — 10초
+            - id: chat
+              uri: ${CHAT_SERVICE_URL:http://localhost:8081}
+              order: 1
+              predicates:
+                - Path=/api/chat/**
+              metadata:
+                response-timeout: ${CHAT_RESPONSE_TIMEOUT_MS:10000}           # 10초(ms) [R]
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            # fmc-data 조회 전용 — GET만 통과. 다른 메서드는 맞는 라우트가 없어 404(설계서 §2.2 쓰기 경로)
+            - id: fmc
+              uri: ${FMC_DATA_URL:http://localhost:8082}
+              order: 2
+              predicates:
+                - Path=/api/fmc/**
+                - Method=GET
+              metadata:
+                response-timeout: ${FMC_RESPONSE_TIMEOUT_MS:5000}             # 5초(ms) [신규]
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            # SQL 창(W1-P3-06, FMC-F010-AC1) — 이 경로만 POST. 문장 제한 5초 + 접속·검사 여유 → 8초
+            - id: fmc-sql
+              uri: ${FMC_DATA_URL:http://localhost:8082}
+              order: 3
+              predicates:
+                - Path=/api/fmc/sql
+                - Method=POST
+              metadata:
+                response-timeout: ${FMC_SQL_RESPONSE_TIMEOUT_MS:8000}         # 8초(ms) [신규]
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            # 전처리 설정 바꾸기(W1-P3-06, FMC-F010-AC3) — 이 경로만 PUT
+            - id: fmc-preprocess
+              uri: ${FMC_DATA_URL:http://localhost:8082}
+              order: 4
+              predicates:
+                - Path=/api/fmc/preprocess/config
+                - Method=PUT
+              metadata:
+                response-timeout: ${FMC_RESPONSE_TIMEOUT_MS:5000}
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            # 시연 제어(W1-P3-06 §3-2) — /api/demo/** → fmc-live /demo/** (앞의 /api 한 칸만 뗌). 로컬 시연 전용
+            - id: demo
+              uri: ${FMC_LIVE_URL:http://localhost:8090}
+              order: 5
+              predicates:
+                - Path=/api/demo/**
+                - Method=GET,POST
+              filters:
+                - StripPrefix=1
+              metadata:
+                response-timeout: ${DEMO_RESPONSE_TIMEOUT_MS:5000}
+                connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # /actuator/health/liveness, /actuator/health/readiness (K8s 밖에서도 켬)
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+logging:
+  structured:
+    # JSON 한 줄 로그. ECS 형식은 MDC 값(requestId)을 최상위 필드로 싣는다. 값: ecs | logstash | gelf
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.fmc.gateway: ${LOG_LEVEL_APP:INFO}

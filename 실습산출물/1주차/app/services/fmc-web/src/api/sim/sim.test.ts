@@ -47,10 +47,16 @@ describe('MockFmc — 정상 시작·이력', () => {
 
 describe('MockFmc — 주입·해제', () => {
   it('A06(OES 창 오염) on EQP-05 → 이탈 점, 장비 이상, 값 이상 알람 7항목', () => {
-    const sim = new MockFmc(() => T0)
+    const c = clock()
+    const sim = new MockFmc(c.now)
+    // 씨앗 이력(W1-P3-06 T 1)에도 지난 값 이상 전이가 있으므로 '주입으로 늘어난 건'만 센다
+    const seeded = sim.alertsList().filter((a) => a.kind === 'value').length
     sim.inject('EQP-05', 'A06')
+    // 값 이상은 서서히 커진다(§R) — 주입 직후에는 알람 없음, 웨이퍼가 몇 매 쌓인 뒤 이탈
+    expect(sim.equipment().find((e) => e.equipment_id === 'EQP-05')!.state).toBe('normal')
+    expect(sim.alertsList().filter((a) => a.kind === 'value')).toHaveLength(seeded)
+    c.add(15_000 * 10)
     const tr = sim.trend('EQP-05', 9701, 50)
-    // 값 이상은 서서히 커진다(§R) — 주입 직후 1~2매는 한계 안, 마지막 3매부터 이탈
     expect(tr.points.slice(-3).every((p) => p.flagged)).toBe(true)
     expect(tr.points.slice(-3).every((p) => p.value < tr.baseline.lcl)).toBe(true)
     expect(sim.equipment().find((e) => e.equipment_id === 'EQP-05')!.state).toBe('anomaly')
@@ -59,7 +65,7 @@ describe('MockFmc — 주입·해제', () => {
     const va = al.value_alarm!
     expect([va.classification, va.sensor_name, va.recommended_action]).toEqual(['OES 창 오염', 'SPOES_N367', '장비 정지 · 창 세정'])
     expect(Number.isFinite(va.value) && Number.isFinite(va.expected) && va.rule.length > 0).toBe(true)
-    expect(va.affected_wafers).toHaveLength(3)
+    expect(va.affected_wafers.length).toBeGreaterThanOrEqual(3)
     expect(sim.demoState().injected).toEqual([{ equipment_id: 'EQP-05', kind: 'A06', since: new Date(T0).toISOString() }])
   })
   it('path:LINK on EQP-03 → 끊김(down), LINK-03 구간 comm·담당 네트워크, 웨이퍼 멈춤 → 해제 뒤 정상', () => {
@@ -130,6 +136,8 @@ describe('MockFmc — 동시 다발(W1-P3-06 Q)', () => {
     c.add(1000)
     sim.inject('EQP-03', 'A08')
     expect(sim.demoState().injected.map((x) => x.kind)).toEqual(['A07', 'A08'])
+    expect(sim.equipment().find((x) => x.equipment_id === 'EQP-03')!.state).toBe('normal') // 주입 직후는 아직 정상
+    c.add(15_000 * 10)
     const e = sim.equipment().find((x) => x.equipment_id === 'EQP-03')!
     expect(e.state).toBe('anomaly')
     expect(e.states).toEqual(['anomaly'])
@@ -152,6 +160,7 @@ describe('MockFmc — 동시 다발(W1-P3-06 Q)', () => {
     const sim = new MockFmc(c.now)
     sim.inject('EQP-03', 'A07')
     sim.inject('EQP-03', 'A08')
+    c.add(15_000 * 10) // 이상이 쌓인 뒤 해제
     sim.clear('EQP-03', 'A08')
     c.add(15_000 * 6) // 해제 뒤 정상 웨이퍼가 쌓여 thermal 이탈 점이 최근 5매 밖으로
     expect(sim.demoState().injected.map((x) => x.kind)).toEqual(['A07'])
@@ -160,9 +169,11 @@ describe('MockFmc — 동시 다발(W1-P3-06 Q)', () => {
     expect(sim.demoState().injected).toEqual([])
   })
   it('끊김 + 값 이상 한 장비: states=[down, anomaly], 경로 faults = 원인 LINK + 확인 불가 장비 PC, 스냅샷 NH3 이상(나머지 미수신)', () => {
-    const sim = new MockFmc(() => T0)
-    sim.inject('EQP-05', 'path:LINK')
+    const c = clock()
+    const sim = new MockFmc(c.now)
     sim.inject('EQP-05', 'A07')
+    c.add(15_000 * 10) // 값 이상이 쌓인 뒤 끊김이 겹친다
+    sim.inject('EQP-05', 'path:LINK')
     const e = sim.equipment().find((x) => x.equipment_id === 'EQP-05')!
     expect(e.state).toBe('down')
     expect(e.states).toEqual(['down', 'anomaly'])
@@ -174,9 +185,11 @@ describe('MockFmc — 동시 다발(W1-P3-06 Q)', () => {
     expect(snap.sensors.filter((x) => x.state === 'missing')).toHaveLength(10)
   })
   it('주입 전에 계산해 둔 요약값(설비 비교가 다른 장비 센서로 계산)이 남아도 주입이 반영된다', () => {
-    const sim = new MockFmc(() => T0)
+    const c = clock()
+    const sim = new MockFmc(c.now)
     sim.tttm(2001) // EQP-05 NH3 최근 20매 요약값이 캐시에 들어감
     sim.inject('EQP-05', 'A07')
+    c.add(15_000 * 10)
     expect(sim.equipment().find((x) => x.equipment_id === 'EQP-05')!.value_anomalies.map((v) => v.group)).toEqual(['gas'])
   })
   it('경로 여러 종류 함께: 장비 PC 끊김 + 수집기 끊김 → 원인 = 수집기(수집기에 가까운 끊김), 장비 PC·LINK 확인 불가', () => {
@@ -263,24 +276,51 @@ describe('MockFmc — 탐지율(건)·탐지 지연(W1-P3-06 §R)', () => {
     const k = new MockFmc(() => T0).lineSummary().kpi
     expect([k.injected_events, k.detected_events, k.detection_rate, k.detect_delay_wafers_p50]).toEqual([0, 0, null, null])
   })
-  it('값 이상은 서서히 커진다 — 주입 직후 첫 웨이퍼는 한계 안, 몇 매 뒤 알람', () => {
+  it('값 이상은 서서히 커진다 — 첫 웨이퍼는 한계 안·알람 없음, 10매 안에 알람, 편차는 매수와 함께 커진다', () => {
+    for (const [eq, kind, svid] of [['EQP-03', 'A07', 2001], ['EQP-05', 'A06', 9701], ['EQP-01', 'A08', 1004], ['EQP-08', 'A05', 1010]] as const) {
+      const c = clock()
+      const sim = new MockFmc(c.now)
+      // 씨앗 이력(W1-P3-06 T 1)의 지난 값 이상 전이는 빼고, 이번 주입으로 새로 난 알람만 센다
+      const seeded = new Set(sim.alertsList().map((a) => a.alert_id))
+      sim.inject(eq, kind)
+      let firstAlarm = -1
+      const zs: number[] = []
+      for (let n = 1; n <= 10; n++) {
+        c.add(15_000)
+        const tr = sim.trend(eq, svid, 60)
+        zs.push(Math.abs((tr.points.at(-1)!.value - tr.baseline.mean) / tr.baseline.sigma))
+        if (firstAlarm < 0 && sim.alertsList().some((a) => a.kind === 'value' && a.equipment_id === eq && !seeded.has(a.alert_id))) firstAlarm = n
+        if (n === 1) expect(zs[0]).toBeLessThan(3) // 첫 웨이퍼는 ±3σ 안
+      }
+      expect(firstAlarm, `${kind} ${eq}`).toBeGreaterThan(1)
+      expect(firstAlarm, `${kind} ${eq}`).toBeLessThanOrEqual(10)
+      expect(zs[9]!).toBeGreaterThan(zs[1]! + 1) // 편차 증가
+    }
+  })
+  it('회귀: 값 이상은 주입 이후 웨이퍼에만 걸린다 — 주입 전에 만들어진 웨이퍼 값은 그대로', () => {
     const c = clock()
     const sim = new MockFmc(c.now)
+    const before = sim.trend('EQP-03', 2001, 60).points.map((p) => [p.wafer_id, p.value])
     sim.inject('EQP-03', 'A07')
-    const pts = sim.trend('EQP-03', 2001, 10).points
-    const flagged = pts.map((p) => p.flagged)
-    expect(flagged.at(-1)).toBe(true)
-    expect(flagged.indexOf(true)).toBeGreaterThan(flagged.length - 5)
+    const after = sim.trend('EQP-03', 2001, 60).points
+    expect(after.map((p) => [p.wafer_id, p.value])).toEqual(before)
+    c.add(15_000 * 8)
+    const later = new Map(sim.trend('EQP-03', 2001, 80).points.map((p) => [p.wafer_id, p.value]))
+    for (const [id, v] of before) expect(later.get(id as string)).toBe(v)
   })
   it('방금 주입한 건은 알람이 나기 전까지 분모에 넣지 않는다 — 알람이 나면 1건 중 1건', () => {
     const c = clock()
     const sim = new MockFmc(c.now)
     sim.inject('EQP-03', 'A07')
+    const k0 = sim.lineSummary().kpi
+    expect([k0.injected_events, k0.detected_events, k0.detection_rate]).toEqual([0, 0, null])
+    c.add(15_000 * 10)
     const k = sim.lineSummary().kpi
     expect(k.detected_events).toBe(1)
     expect(k.injected_events).toBe(1)
     expect(k.detection_rate).toBe(1)
-    expect(k.detect_delay_wafers_p50).toBeGreaterThanOrEqual(0)
+    expect(k.detect_delay_wafers_p50).toBeGreaterThan(0)
+    expect(k.detect_delay_wafers_p50).toBeLessThanOrEqual(10)
     expect(k.fp_rate).toBe(0.004)
   })
 })

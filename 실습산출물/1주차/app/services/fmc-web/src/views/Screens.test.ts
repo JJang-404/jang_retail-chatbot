@@ -14,9 +14,11 @@ import DataView from './DataView.vue'
 import DemoBar from '@/components/DemoBar.vue'
 
 const T0 = Date.UTC(2026, 10, 27, 1, 0, 0)
+let t = T0
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => {
-  resetMock(() => T0)
+  t = T0
+  resetMock(() => t)
   pinia = createPinia()
   setActivePinia(pinia)
 })
@@ -71,13 +73,18 @@ describe('SCR-01 모니터링', () => {
     const { w, mon } = await mountMonitor()
     await mon.inject('EQP-05', 'A06')
     await settle()
+    // 값 이상은 서서히 — 주입 직후에는 알람 배너 없음(§R)
+    expect(w.find('[data-testid=alarm-banner]').exists()).toBe(false)
+    t += 15_000 * 10
+    await mon.load()
+    await settle()
     const b = w.find('[data-testid=alarm-banner]')
     expect(b.classes()).toContain('alarm')
     expect(b.findAll('.item').map((i) => i.find('.lab').text())).toEqual(['장비', '원인 분류', '센서', '값', '기대값', '판정 규칙', '권장 조치'])
     expect(b.find('[data-testid=banner-class]').text()).toContain('OES 창 오염')
     expect((w.find('[data-testid=sensor-select]').element as HTMLSelectElement).value).toBe('9701')
     expect(Number(w.find('[data-testid=trend-chart]').attributes('data-flagged'))).toBeGreaterThanOrEqual(3)
-    expect(w.findAll('[data-testid=affected-wafers] .tag')).toHaveLength(3)
+    expect(w.findAll('[data-testid=affected-wafers] .tag').length).toBeGreaterThanOrEqual(3)
     expect(w.findAll('[data-testid=action-option]').map((a) => a.text())).toEqual([expect.stringContaining('장비 정지 · 권장'), expect.stringContaining('자동 재인증')])
     expect(w.findAll('[data-testid=equipment-row] .tag.alarm')).toHaveLength(1)
   })

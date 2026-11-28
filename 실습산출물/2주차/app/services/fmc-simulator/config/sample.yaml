@@ -1,0 +1,201 @@
+# fmc-simulator 샘플 실행 설정 — 대략적인 가상 설비 데이터 1회분(작게). 계약 v0.2(레코드 형식).
+# 센서 구성 2026-11-26 개정: 9701을 강의 표대로 N 367 nm(Process)로 바로잡고 F 703 nm는 9703(Clean)으로 분리,
+#   조작값 센서 4개(1010 HTR_OUT · 1011 APC_POS · 1012 HF_LOAD · 1013 HF_TUNE) 추가. 레코드 형식은 그대로라 schema_version은 0.2.
+# 수치 표기:
+#   [근거]       = 수업 자료(슬라이드 확인)에서 온 수치 — 출처를 옆에 적음(FMC_데이터선정_조사.md §2도 참고)
+#   [근거(필기)] = 원본 PDF 없이 필기 정리본에만 있는 수치
+#   [가정값]     = 모르는 값을 임의로 둔 것
+# 수업 정리본 위치: 부트캠프 수업자료 11-23_월·11-24_화(저장소 밖). 쪽 번호는 정리본이 가리키는 슬라이드 쪽.
+# 시각은 모두 시뮬레이션 시작 시각(sim_start_ts)부터의 초.
+
+seed: 42
+sim_start_ts: "2026-01-05T00:00:00.000Z"   # [가정값] 아무 날짜. 실제 일정과 무관
+collector_id: COL-01
+
+heartbeat_interval_s:          # 구간별 생존 신호 기대 주기
+  equipment_alive: 5           # [가정값]
+  linktest: 10                 # [가정값] secsgem 기본 linktest는 30초 — 샘플을 작게 하려고 줄임
+  collector_alive: 5           # [가정값]
+
+latency_ms:                    # [가정값] 정상 때 지연
+  send_buffer: [0, 30]         # 설비 안에서 발생 → 송신
+  link: [20, 120]              # 통신 구간 한 방향
+
+# 챔버 세정 주기(v0.2). 없으면 세정 없음(v0.1과 같은 동작).
+chamber_cycle:
+  clean_every_wafers: 25       # [근거] 증착은 25장(1 Lot) 처리 뒤 NF3로 챔버 세정(24일 9시 공정가스 §(4))
+  clean_recipe: RCP-CLEAN      # (설비, 챔버)마다 센 수가 25에 닿으면 그 챔버만 세정 → 수를 0으로
+
+ceid:                          # [가정값] SECS/GEM 수집 이벤트 번호. 실제 번호는 설비마다 다름
+  LOT_START: 3001
+  LOT_END: 3002
+  WAFER_START: 3011
+  WAFER_END: 3012
+  CLEAN_START: 3021
+  CLEAN_END: 3022
+  PRECOAT_START: 3031
+  PRECOAT_END: 3032
+
+recipes:
+  RCP-SIN-A:                   # [가정값] 단계 이름·길이. 실제 레시피는 웨이퍼당 수십 단계(수업: 웨이퍼당 공정 59개)
+    trace_id: 1                # [가정값] SECS TRID — 이 레시피 동안 쓰는 수집 정의
+    svids: [1001, 1003, 1004, 1006, 1010, 1011, 1012, 1013, 9701, 2001, 2002]   # [가정값] 수집 계획 — NF3 유량·F 703(Clean 채널)은 증착 중 의미가 없어 뺌(샘플 크기)
+    steps:                     # 웨이퍼당 12초 + 반송 3초. 샘플 크기(약 3 MB) 때문에 v0.1(15초)보다 줄임
+      - { step_id: STABILIZE, duration_s: 2 }
+      - { step_id: DEP, duration_s: 8 }
+      - { step_id: PURGE, duration_s: 1 }
+      - { step_id: PUMP, duration_s: 1 }
+  RCP-CLEAN:                   # 챔버 세정 = NF3 세정 → 프리코트(수업 B-10 p.59 "Clean + Precoat")
+    trace_id: 2                # [가정값]
+    steps:                     # svids 없음 = 센서 전부
+      - { step_id: NF3_CLEAN, duration_s: 30, event: CLEAN }    # [가정값] 실제 레시피 세정 시간은 180~345분(23일 11시 B-8 p.54) — 샘플용으로 줄임
+      - { step_id: PRECOAT, duration_s: 10, event: PRECOAT }    # [가정값]
+
+sensors:                       # 두 설비가 같은 센서 구성을 쓴다
+  - svid: 1001
+    name: HF_VRMS
+    unit: V
+    setpoint: { default: 0.0, DEP: 250.0, PRECOAT: 250.0 }   # [가정값] 절대값 모름
+    noise_sd: 0.5                            # [가정값]
+    per_wafer_delta: { DEP: 0.33 }           # 챔버가 세정 뒤 처리한 웨이퍼 1장마다 +0.33 V.
+    #   [근거] 23일 9시 p.16: SiN 층당 HF Vrms +0.33 V(R² 97%) — '층'을 '세정 뒤 웨이퍼 1장'으로 옮긴 것은 [가정값].
+    #   참고만(쓰지 않음): 23일 9시 p.15 Nitride 2.7 Torr y = 0.381x + 134.27, 3.2 Torr y = 0.2203x + 132.45
+    #   (x = 층, y 채널은 슬라이드에 없음 — V-I Probe 값으로 추정). 압력이 다르면 기울기가 달라진다는 근거.
+    min: 0.0
+  - svid: 1003
+    name: CHAMBER_PRESSURE
+    unit: Torr
+    setpoint: { default: 2.7, PURGE: 3.5, PUMP: 0.05, NF3_CLEAN: 1.5 }   # DEP 2.7 [근거] 23일 9시 p.15(Nitride 공정압력 2.7 torr), 나머지 [가정값]
+    noise_sd: 0.02                                      # [가정값]
+    min: 0.0
+  - svid: 1004
+    name: HTR_PV
+    unit: degC
+    setpoint: { default: 350.0 }             # [근거(필기)] 23일 10시 2-15: PECVD 340~360 ℃ 공정 → 가운데 350
+    noise_sd: 0.3                            # [가정값]
+  - svid: 1006
+    name: RF_REF_POWER
+    unit: W
+    setpoint: { default: 0.0, DEP: 5.0, PRECOAT: 5.0 }   # [가정값] 정상 반사파. 알람 기준 150 W는 [근거](수업 PLASMATE 인터락)
+    noise_sd: 0.5                            # [가정값]
+    min: 0.0
+  - svid: 9701
+    name: SPOES_N367                         # SP-OES N 367 nm 채널(Process). [근거] 공정진단 개요 정리본 p.36 표: 9701 = 367_N(366.8~367.2 nm, Process)
+    unit: count                              #   2026-11-26 이전에는 9701을 F 703으로 잘못 붙였다(F 703은 9703)
+    setpoint: { default: 20.0, DEP: 80.0, PRECOAT: 70.0 }   # [가정값] 증착(SiN, NH3) 중 질소 발광이 큼. 세기 값은 모름
+    noise_sd: 2.0                            # [가정값]
+    min: 0.0
+  - svid: 9703
+    name: SPOES_F703                         # SP-OES F 703 nm 채널(Clean). [근거] 같은 표: 9703 = 703_F(703.74~704.74 nm, Clean)
+    unit: count                              #   파장 [근거] 23일 11시 B-9 p.58: Si 504·O 777·Ar/F 696·F 703 nm
+    setpoint: { default: 50.0 }              # [가정값] 배경(0 아님)
+    profile:                                 # NF3 세정 중 F 신호: 오르다 종말점에서 평탄
+      NF3_CLEAN: { start: 600.0, end: 3000.0, endpoint_frac: 0.2 }
+      #   endpoint_frac 0.2 [근거] 23일 11시 B-8 p.54: SP-OES 종말점은 레시피 세정 시간의 약 18~25% 시점. 세기(600·3000)는 [가정값]
+    noise_sd: 15.0                           # [가정값]
+    min: 0.0
+  # 조작값(MV) 센서 — 제어되는 값(PV·압력)은 제어기가 잡아서 이상이 숨고, 조작값에 먼저 나타난다
+  #   [근거] 06차시 정리본 §7: 온도가 정상이어도 히터 출력이 변하면 장비는 이미 변하고 있다.
+  #   층당 기울기 [근거] 공정진단 개요 p.28·04차시 p.16(SiN): HTR Out +0.40 %/층, T/V Position +0.11 %/층, HF Load +0.11 %/층, Tune −0.066 %/층.
+  #   '층'을 '세정 뒤 웨이퍼 1장'으로 옮긴 것과 SVID 번호·기준값은 [가정값]
+  - svid: 1010
+    name: HTR_OUT
+    unit: pct
+    setpoint: { default: 40.0 }              # [근거] 개요 p.28 HTR Out Power 회귀식 절편 40.448 → 40
+    per_wafer_delta: { DEP: 0.40 }
+    noise_sd: 0.3                            # [가정값]
+    min: 0.0
+  - svid: 1011
+    name: APC_POS                            # 스로틀 밸브(T/V) 개도
+    unit: pct
+    setpoint: { default: 100.0, DEP: 30.0, STABILIZE: 30.0, PRECOAT: 30.0, NF3_CLEAN: 45.0 }   # [가정값] 펌프·퍼지 때 완전 열림
+    per_wafer_delta: { DEP: 0.11 }
+    noise_sd: 0.3                            # [가정값]
+    min: 0.0
+  - svid: 1012
+    name: HF_LOAD                            # 매처 Load(C1) 위치
+    unit: pct
+    setpoint: { default: 0.0, DEP: 45.0, PRECOAT: 45.0 }   # [가정값] RF 꺼짐 때 0
+    per_wafer_delta: { DEP: 0.11 }
+    noise_sd: 0.2                            # [가정값]
+    min: 0.0
+  - svid: 1013
+    name: HF_TUNE                            # 매처 Tune(C2) 위치
+    unit: pct
+    setpoint: { default: 0.0, DEP: 55.0, PRECOAT: 55.0 }   # [가정값]
+    per_wafer_delta: { DEP: -0.066 }
+    noise_sd: 0.2                            # [가정값]
+    min: 0.0
+  - svid: 2001
+    name: NH3_FLOW                           # MFC 실측 유량
+    unit: sccm
+    setpoint: { default: 0.0, STABILIZE: 80.0, DEP: 80.0, PRECOAT: 80.0 }   # [근거] 24일 9시: NH3를 N2에 섞어 100 sccm 이하로 줄임 → 80(값은 [가정값])
+    noise_sd: 0.5                            # [가정값]
+    min: 0.0
+  - svid: 2002
+    name: SIH4_FLOW
+    unit: sccm
+    setpoint: { default: 0.0, STABILIZE: 50.0, DEP: 50.0, PRECOAT: 50.0 }   # [가정값]
+    noise_sd: 0.3                            # [가정값]
+    min: 0.0
+  - svid: 2003
+    name: NF3_FLOW
+    unit: sccm
+    setpoint: { default: 0.0, NF3_CLEAN: 2500.0 }   # [가정값] 2,000~3,000 sccm은 식각 ISD 세정 수치(24일 9시) — 증착 세정 유량은 모름
+    noise_sd: 10.0                           # [가정값]
+    min: 0.0
+
+equipment:                     # ID·구간 이름은 FMC_수집경로_예시.json과 맞춤
+  - id: EQP-03
+    chambers: [CH-A, CH-B]     # 웨이퍼 자리 홀수 → CH-A, 짝수 → CH-B
+    protocol: "SECS/GEM(HSMS) — 시뮬레이터"
+    link_id: LINK-03
+    sampling_ms: 1000          # [근거] 설비 로그 1초(수업 02-2·04차시)
+    clock_skew_ms: 2000        # [가정값] 설비 시계가 수집기보다 2초 빠름 — 판정에 수신 시각을 쓰는 이유
+    recipe_id: RCP-SIN-A
+    lots: 1
+    wafers_per_lot: 25         # [근거] Lot 25매
+    transfer_s: 3              # [가정값] 웨이퍼 사이 반송 — 이 동안 trace 없음(설비가 쉬어서 없음), heartbeat는 계속
+    initial_wafers_since_clean: { CH-A: 20, CH-B: 3 }   # [가정값] 시작 때 챔버 상태 — 세정 주기 한가운데서 시작.
+    #   CH-A는 5장 뒤(자리 9 다음) 세정, CH-B는 이 실행 안에 세정 없음 → 같은 설비에서 챔버마다 따로 도는 것을 보인다
+  - id: EQP-07
+    chambers: [CH-A]
+    protocol: "SECS/GEM(HSMS) — 시뮬레이터"   # 예시 JSON의 EQP-07은 File Drop 60초. 시뮬레이터는 1 Hz HSMS만 만든다
+    link_id: LINK-07
+    sampling_ms: 1000
+    clock_skew_ms: -1500       # [가정값]
+    recipe_id: RCP-SIN-A
+    lots: 1
+    wafers_per_lot: 25
+    transfer_s: 3
+    initial_wafers_since_clean: { CH-A: 12 }   # [가정값] 13장 뒤(자리 13 다음) 세정. 두 설비 모두 세정 1번 → 끝나는 시각이 같다
+
+anomalies:                     # 이 목록이 manifest.json에 그대로 남아 진단 정답이 된다
+  # 수집 경로 이상(category: path)
+  - { anomaly_id: A01, type: outage, equipment_id: EQP-03, hop_id: COL-01,  start_s: 60,  duration_s: 60 }
+  - { anomaly_id: A02, type: outage, equipment_id: EQP-03, hop_id: LINK-03, start_s: 240, duration_s: 60 }
+  - { anomaly_id: A03, type: outage, equipment_id: EQP-07, hop_id: EQP-07,  start_s: 90,  duration_s: 60 }
+  - { anomaly_id: A04, type: delay,  equipment_id: EQP-07, hop_id: LINK-07, start_s: 200, duration_s: 60, delay_s: 15 }
+  # 값 이상(category: process·sensor)
+  - { anomaly_id: A05, type: drift,  equipment_id: EQP-07, svid: 1004,     start_s: 260, duration_s: 150, slope_per_s: 0.05 }   # v0.1은 300초 시작 — 실행이 짧아져 앞당김(뜻은 같음)
+  - anomaly_id: A06            # Wafer Sliding — 한 장만 추세에서 벗어남 [근거] 23일 9시 p.18(SiN #9만 HF Vrms·Load가 추세선 밖). 크기 [가정값]
+    type: step_shift
+    equipment_id: EQP-03
+    svid: 1001
+    wafer_id: LOT-03-0001-W09
+    step_ids: [DEP]
+    offset: -5.0
+  - anomaly_id: A07            # 창 오염 — 세기가 곱으로 줄어듦, 센서 이상 [근거] 23일 11시 B-4 p.33(뷰포트 증착 → 세기 저하, 비율로 판단·창 교체). 속도 [가정값]
+    type: gain_decay           #   B-4는 챔버 벽 뷰포트 OES 이야기. SP-OES는 창 오염이 적다(같은 정리본 §3 표) — 샘플은 증착 중 신호가 있는 광학 채널(9701 N 367)에 넣음
+    equipment_id: EQP-03
+    svid: 9701
+    start_s: 140
+    duration_s: 200
+    decay_per_s: 0.003         # 200초 뒤 이득 약 0.55
+  - anomaly_id: A08            # MFC 드리프트 — 가스 유량 실측이 설정값에서 점점 벗어남(가스가 흐를 때만). [가정값]
+    type: mfc_drift
+    equipment_id: EQP-07
+    svid: 2001
+    start_s: 150
+    duration_s: 150
+    slope_pct_per_s: 0.1       # 150초 뒤 +15%(80 sccm → 약 92 sccm)

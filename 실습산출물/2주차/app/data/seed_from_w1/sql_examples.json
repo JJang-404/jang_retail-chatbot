@@ -1,0 +1,477 @@
+[
+  {
+    "id": "SQL-01",
+    "kind": "sql",
+    "category": "데이터 신선도·수집 지연",
+    "title": "들어와 있는 실행(run)과 기간",
+    "text": "SELECT run_id,\n       count(*)                     AS n_rows,\n       count(DISTINCT equipment_id) AS n_equipment,\n       min(received_ts)             AS first_rx,\n       max(received_ts)             AS last_rx\nFROM bronze.trace\nGROUP BY run_id\nORDER BY last_rx DESC\nLIMIT 100",
+    "purpose": "어떤 실행(run_id)의 데이터가 언제부터 언제까지, 장비 몇 대분 들어왔는지",
+    "practice_note": "조회 전에 먼저 '무엇이 들어와 있나'를 본다(실무: 일자·라인 파티션 확인). MS SQL 은 LIMIT 대신 SELECT TOP 100, Oracle 은 FETCH FIRST 100 ROWS ONLY(12c 이상, 그 전은 ROWNUM)."
+  },
+  {
+    "id": "SQL-02",
+    "kind": "sql",
+    "category": "데이터 신선도·수집 지연",
+    "title": "장비·구간별 마지막 생존 신호 나이(heartbeat)",
+    "text": "WITH hb AS (\n  SELECT equipment_id, hop_id, hb_kind,\n         max(expected_interval_s) AS expected_s,\n         max(received_ts)         AS last_seen\n  FROM bronze.heartbeat\n  WHERE run_id = 'live'\n  GROUP BY equipment_id, hop_id, hb_kind\n)\nSELECT equipment_id, hop_id, hb_kind, last_seen, expected_s,\n       round(extract(epoch FROM now() - last_seen)::numeric, 1)                      AS age_now_s,\n       round(extract(epoch FROM max(last_seen) OVER () - last_seen)::numeric, 1)    AS behind_latest_s,\n       CASE WHEN extract(epoch FROM now() - last_seen) > expected_s * 5 THEN 'down'\n            WHEN extract(epoch FROM now() - last_seen) > expected_s * 2 THEN 'delayed'\n            ELSE 'ok' END AS state_now\nFROM hb\nORDER BY behind_latest_s DESC, equipment_id, hop_id\nLIMIT 200",
+    "purpose": "구간(설비·통신·수집기)마다 마지막 신호가 몇 초 전인지와 지연(기대 주기×2)·끊김(×5) 판정",
+    "practice_note": "수집 끊김을 가장 먼저 보는 쿼리(Data Collection — SECS/GEM 링크·수집기 생존). 판정 배수 2·5는 fmc-tracer 기본값. 재생 샘플(e2e-sample)은 과거 데이터라 age_now_s 가 크고 state_now 가 전부 down — 그때는 behind_latest_s(같은 실행 안 최신 대비)를 본다. MS SQL: DATEDIFF(second, last_seen, SYSUTCDATETIME()), Oracle: (SYSTIMESTAMP - last_seen) 가 INTERVAL 이라 EXTRACT(SECOND/MINUTE…)로 풀거나 CAST(... AS DATE) 차이×86400. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. heartbeat 는 작고(장비·구간별 마지막 1건) 인덱스 hb_run_eq_hop_recv 를 탄다 — 시간 창 없이 실행 전체(실시간 보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-03",
+    "kind": "sql",
+    "category": "데이터 신선도·수집 지연",
+    "title": "센서 값 수집 지연(수신 시각 − 발생 시각) 장비별 분포",
+    "text": "SELECT equipment_id,\n       count(*) AS n,\n       round(avg(extract(epoch FROM received_ts - event_ts))::numeric, 3) AS avg_delay_s,\n       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM received_ts - event_ts))::numeric, 3) AS p95_delay_s,\n       round(min(extract(epoch FROM received_ts - event_ts))::numeric, 3) AS min_delay_s,\n       round(max(extract(epoch FROM received_ts - event_ts))::numeric, 3) AS max_delay_s\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\nGROUP BY equipment_id\nORDER BY p95_delay_s DESC\nLIMIT 100",
+    "purpose": "설비 시계(event_ts)와 수집기 시계(received_ts) 차이 — 평균·p95·최소·최대",
+    "practice_note": "FTP 파일 드롭처럼 묶어서 오는 수집은 지연이 크고, 음수(min_delay_s < 0)는 설비·수집기 시계가 어긋난 것(NTP 동기 확인). 평균보다 p95 를 본다. MS SQL: PERCENTILE_CONT 는 집계가 아니라 분석 함수(… WITHIN GROUP (ORDER BY x) OVER (PARTITION BY equipment_id)) 라 DISTINCT 로 접어야 함, 시간 차는 DATEDIFF_BIG(millisecond, …)/1000.0. Oracle: PERCENTILE_CONT 집계 그대로 됨. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-04",
+    "kind": "sql",
+    "category": "데이터 신선도·수집 지연",
+    "title": "값은 안 오는데 생존 신호만 오는 장비(trace vs heartbeat)",
+    "text": "WITH t AS (\n  SELECT equipment_id, max(received_ts) AS last_trace\n  FROM bronze.trace\n  WHERE run_id = 'live'\n  GROUP BY equipment_id\n), h AS (\n  SELECT equipment_id, max(received_ts) AS last_hb\n  FROM bronze.heartbeat\n  WHERE run_id = 'live'\n  GROUP BY equipment_id\n)\nSELECT coalesce(t.equipment_id, h.equipment_id) AS equipment_id,\n       t.last_trace, h.last_hb,\n       round(extract(epoch FROM h.last_hb - t.last_trace)::numeric, 1) AS trace_behind_hb_s\nFROM t\nFULL OUTER JOIN h ON h.equipment_id = t.equipment_id\nORDER BY trace_behind_hb_s DESC NULLS FIRST\nLIMIT 100",
+    "purpose": "생존 신호는 오는데 센서 값만 멈춘 장비(센서·SVID 보고 설정 문제) 찾기",
+    "practice_note": "통신은 살아 있는데 값만 안 오면 SECS/GEM 보고(Trace/Event Report) 설정이나 장비 PC 프로그램 문제일 가능성이 높다. FULL OUTER JOIN 으로 한쪽만 있는 장비도 남긴다. MS SQL·Oracle 모두 FULL OUTER JOIN 지원. NULLS FIRST 는 Oracle 지원, MS SQL 은 없음(ORDER BY CASE WHEN x IS NULL THEN 0 ELSE 1 END, x DESC). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 장비별 max(received_ts) 는 인덱스 trace_eq_recv·hb_run_eq_hop_recv 로 바로 나온다 — 시간 창 없음. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-05",
+    "kind": "sql",
+    "category": "데이터 신선도·수집 지연",
+    "title": "생존 신호 공백(끊김 후보 구간) 찾기 — lag",
+    "text": "WITH hb AS (\n  SELECT equipment_id, hop_id, expected_interval_s, received_ts,\n         lag(received_ts) OVER (PARTITION BY equipment_id, hop_id ORDER BY received_ts) AS prev_ts\n  FROM bronze.heartbeat\n  WHERE run_id = 'live'\n)\nSELECT equipment_id, hop_id,\n       prev_ts     AS gap_start,\n       received_ts AS gap_end,\n       round(extract(epoch FROM received_ts - prev_ts)::numeric, 1) AS gap_s,\n       expected_interval_s\nFROM hb\nWHERE extract(epoch FROM received_ts - prev_ts) > expected_interval_s * 2\nORDER BY gap_s DESC\nLIMIT 200",
+    "purpose": "같은 구간의 직전 신호와 간격이 기대 주기의 2배를 넘은 곳(끊김·지연 구간의 시작·끝)",
+    "practice_note": "알람이 없던 과거 구간도 원천에서 다시 찾을 수 있다(알람 누락 점검). lag 는 MS SQL 2012+·Oracle 모두 같은 문법. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 공백 찾기는 창을 좁히면 창 경계 앞 공백을 놓친다 — heartbeat 는 작아 실행 전체(보존 60분)를 본다. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-06",
+    "kind": "sql",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "센서별 결측(NULL) 건수·비율",
+    "text": "SELECT equipment_id,\n       record->>'sensor_name' AS sensor_name,\n       count(*) AS n_rows,\n       count(*) FILTER (WHERE value IS NULL) AS n_null,\n       round(100.0 * count(*) FILTER (WHERE value IS NULL) / count(*), 2) AS null_pct\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\nGROUP BY equipment_id, record->>'sensor_name'\nORDER BY null_pct DESC, equipment_id, sensor_name\nLIMIT 1000",
+    "purpose": "장비×센서마다 값이 빈 비율 — 전처리(보간·제외) 전에 결측이 어디 몰리는지",
+    "practice_note": "Data Validation 첫 단계. 결측이 특정 센서에 몰리면 센서·SVID 설정, 전 장비에 퍼지면 수집기 문제. FILTER 절은 PostgreSQL 전용 — MS SQL·Oracle 은 SUM(CASE WHEN value IS NULL THEN 1 ELSE 0 END). JSON 키는 MS SQL JSON_VALUE(record,'$.sensor_name'), Oracle JSON_VALUE(record,'$.sensor_name')(실무에선 보통 정규 칼럼). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-07",
+    "kind": "sql",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "중복 수집 확인(같은 장비·센서·시각 2건 이상)",
+    "text": "SELECT equipment_id, svid, event_ts,\n       count(*)        AS dup_count,\n       min(collect_id) AS first_collect_id,\n       max(collect_id) AS last_collect_id\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\nGROUP BY equipment_id, svid, event_ts\nHAVING count(*) > 1\nORDER BY dup_count DESC, event_ts\nLIMIT 200",
+    "purpose": "재전송·이중 적재로 같은 값이 두 번 들어왔는지 — 0행이 정상",
+    "practice_note": "수집기 재시작·FTP 파일 재처리 뒤 꼭 본다. 중복이 있으면 평균은 거의 그대로지만 샘플 수·σ 가 틀어진다. GROUP BY … HAVING 은 MS SQL·Oracle 동일, LIMIT 만 TOP/FETCH FIRST 로. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-08",
+    "kind": "sql",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "순서 역전(발생 시각이 앞 샘플보다 이른 값)",
+    "text": "WITH t AS (\n  SELECT equipment_id, svid, collect_id, event_ts, received_ts,\n         lag(event_ts) OVER (PARTITION BY equipment_id, svid ORDER BY collect_id) AS prev_event_ts\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '10 minutes'   -- 최근 10분(FDC '최근 N분')\n)\nSELECT equipment_id, svid, collect_id, prev_event_ts, event_ts, received_ts,\n       round(extract(epoch FROM prev_event_ts - event_ts)::numeric, 3) AS back_s\nFROM t\nWHERE event_ts < prev_event_ts\nORDER BY back_s DESC\nLIMIT 200",
+    "purpose": "수집 순서(collect_id 일련번호)대로 볼 때 시각이 거꾸로 간 값 — 0행이 정상",
+    "practice_note": "순서가 뒤집히면 기울기·이동평균 같은 시계열 FDC Item 이 틀어진다. collect_id 는 일련번호 12자리라 문자열 정렬 = 수집 순서. MS SQL·Oracle 도 LAG 같은 문법. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 10분 창(received_ts > now() - interval '10 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -10, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '10' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다. 창을 10분으로 둔 이유: 샘플 하나하나를 앞 샘플과 비교(lag)하려면 원시 행 전체를 정렬해야 해서, 30분(약 9만 행)이면 화면 폴링과 겹칠 때 1.5초에 닿았다. 재처리 직후 점검은 그 시간대로 창을 옮긴다."
+  },
+  {
+    "id": "SQL-09",
+    "kind": "sql",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "웨이퍼별 센서 수·샘플 수 완전성",
+    "text": "WITH w AS (\n  SELECT equipment_id,\n         record->>'wafer_id' AS wafer_id,\n         count(DISTINCT svid) AS n_sensor,\n         count(*)             AS n_rows,\n         min(event_ts)        AS wafer_ts\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n), x AS (\n  SELECT w.*,\n         max(n_sensor) OVER (PARTITION BY equipment_id) AS expected_sensor,\n         avg(n_rows)   OVER (PARTITION BY equipment_id) AS avg_rows\n  FROM w\n)\nSELECT equipment_id, wafer_id, wafer_ts, n_sensor, expected_sensor, n_rows,\n       round(avg_rows, 1) AS avg_rows,\n       CASE WHEN n_sensor < expected_sensor OR n_rows < 0.8 * avg_rows THEN 'incomplete' ELSE 'ok' END AS completeness\nFROM x\nORDER BY completeness DESC, wafer_ts DESC\nLIMIT 200",
+    "purpose": "웨이퍼 한 장에 센서가 다 들어왔는지, 샘플 수가 평소(장비 평균)의 80% 이상인지",
+    "practice_note": "웨이퍼 요약값(FDC Item)을 만들기 전 걸러 낼 웨이퍼를 고른다(Data Validation). 'incomplete' 가 먼저 나오게 정렬. MS SQL 은 GROUP BY 에 JSON_VALUE(...) 식을 그대로 반복, COUNT(DISTINCT …) OVER 는 MS SQL·Oracle 모두 안 되므로 이 쿼리처럼 먼저 집계한 뒤 창 함수를 건다. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-10",
+    "kind": "sql",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "Context(Lot·Wafer·Recipe·Step) 빠진 행 — 레시피별",
+    "text": "SELECT record->>'recipe_id' AS recipe_id,\n       count(*) AS n_rows,\n       count(*) FILTER (WHERE record->>'lot_id'   IS NULL) AS no_lot,\n       count(*) FILTER (WHERE record->>'wafer_id' IS NULL) AS no_wafer,\n       count(*) FILTER (WHERE record->>'step_id'  IS NULL) AS no_step,\n       count(DISTINCT record->>'step_id') AS n_step\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\nGROUP BY record->>'recipe_id'\nORDER BY recipe_id\nLIMIT 100",
+    "purpose": "기준 키(Context)가 비어 있는 값이 어느 레시피에서 나오는지",
+    "practice_note": "Context 가 없으면 웨이퍼·Step 단위 FDC 가 불가능하다. 세정 레시피(RCP-CLEAN)는 웨이퍼 없이 돌아 Lot·Wafer 가 비는 것이 정상 — 생산 레시피에서 비면 이상. MS SQL·Oracle 은 SUM(CASE WHEN JSON_VALUE(record,'$.lot_id') IS NULL THEN 1 ELSE 0 END). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-11",
+    "kind": "sql",
+    "category": "샘플링 주기 확인",
+    "title": "센서별 실제 샘플링 간격·Hz",
+    "text": "WITH t AS (\n  SELECT equipment_id,\n         record->>'sensor_name' AS sensor_name,\n         extract(epoch FROM event_ts - lag(event_ts) OVER (\n             PARTITION BY equipment_id, record->>'sensor_name', record->>'wafer_id' ORDER BY event_ts)) AS dt_s\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '10 minutes'   -- 최근 10분(FDC '최근 N분')\n    AND record->>'wafer_id' IS NOT NULL\n)\nSELECT equipment_id, sensor_name,\n       count(dt_s) AS n_intervals,\n       round(avg(dt_s), 3) AS avg_dt_s,\n       round(min(dt_s), 3) AS min_dt_s,\n       round(max(dt_s), 3) AS max_dt_s,\n       round(1 / nullif(avg(dt_s), 0), 3) AS approx_hz\nFROM t\nGROUP BY equipment_id, sensor_name\nORDER BY equipment_id, sensor_name\nLIMIT 1000",
+    "purpose": "웨이퍼 안에서 같은 센서 연속 샘플 사이 간격 — 설정한 Sampling Rate 대로 오는지",
+    "practice_note": "Sampling Rate 는 FDC Item 정확도와 수집 부하를 함께 정한다. max_dt_s 가 평균보다 훨씬 크면 샘플이 빠진 것. 전처리 '샘플링 맞춤(리샘플)'의 근거. MS SQL: DATEDIFF_BIG(millisecond, LAG(event_ts) OVER (...), event_ts)/1000.0, Oracle: 타임스탬프 차가 INTERVAL 이라 EXTRACT(SECOND FROM …) 등으로 초 환산. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 10분 창(received_ts > now() - interval '10 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -10, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '10' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다. 성능: 창 함수(lag) 앞 정렬은 PARTITION BY 에 없는 칼럼을 통째로 들고 간다 — svid 대신 record->>'sensor_name'(1:1)을 PARTITION BY 에 두면 1 KB 짜리 record(jsonb)를 정렬에 싣지 않아 임시 파일(디스크 정렬)이 사라진다(EXPLAIN 의 temp written 이 0). 창을 10분으로 둔 이유: 샘플링 주기는 웨이퍼 수십 매(10분 ≈ 장비당 40매)면 충분하고, 30분이면 원시 행 약 9만 개를 정렬해 화면 폴링과 겹칠 때 1초를 넘었다(10분은 서버 약 70 ms)."
+  },
+  {
+    "id": "SQL-12",
+    "kind": "sql",
+    "category": "샘플링 주기 확인",
+    "title": "웨이퍼·Step별 샘플 수와 Step 길이",
+    "text": "SELECT equipment_id,\n       record->>'wafer_id' AS wafer_id,\n       record->>'step_id'  AS step_id,\n       count(*)      AS n_samples,\n       min(event_ts) AS step_start,\n       max(event_ts) AS step_end,\n       round(extract(epoch FROM max(event_ts) - min(event_ts))::numeric, 1) AS step_len_s\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND record->>'sensor_name' = 'HTR_PV'\n  AND record->>'wafer_id' IS NOT NULL\nGROUP BY equipment_id, record->>'wafer_id', record->>'step_id'\nORDER BY step_start DESC\nLIMIT 200",
+    "purpose": "한 센서(HTR_PV) 기준으로 Step 마다 샘플이 몇 개, 몇 초 동안 들어왔는지",
+    "practice_note": "Step 길이가 평소와 다르면 레시피 변경·장비 대기(Idle) 가능성. Step 시작 직후 안정화 구간(settle) 제외 기준을 정할 때도 본다. MS SQL 은 DATEDIFF, Oracle 은 INTERVAL→초 변환. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 센서 이름·Step 조건(record->>'sensor_name')이 식 인덱스 trace_run_sensor_step_recv 를 타서 실행 전체(보존 60분)도 빠르다. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-13",
+    "kind": "sql",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "웨이퍼×Step 요약값 — 평균·최대·최소·표준편차",
+    "text": "SELECT equipment_id,\n       record->>'lot_id'   AS lot_id,\n       record->>'wafer_id' AS wafer_id,\n       record->>'step_id'  AS step_id,\n       count(*) AS n,\n       round(avg(value)::numeric, 3)          AS mean_v,\n       round(max(value)::numeric, 3)          AS max_v,\n       round(min(value)::numeric, 3)          AS min_v,\n       round(stddev_samp(value)::numeric, 4)  AS std_v\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND record->>'sensor_name' = 'HTR_PV'\n  AND record->>'wafer_id' IS NOT NULL\nGROUP BY equipment_id, record->>'lot_id', record->>'wafer_id', record->>'step_id'\nORDER BY min(event_ts) DESC\nLIMIT 200",
+    "purpose": "센서 원본(trace)을 웨이퍼·Step 단위 요약값(FDC Item)으로 접기",
+    "practice_note": "FDC 모델·Limit 은 원본 점이 아니라 이 요약값에 건다(예: DEP Step HTR_PV 평균). MS SQL 은 STDEV(표본)·STDEVP(모집단), Oracle 은 STDDEV_SAMP 그대로. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 센서 조건이 식 인덱스 trace_run_sensor_step_recv 를 타서 실행 전체(보존 60분)도 빠르다. 웨이퍼 요약값을 상시 쓰려면 Silver 요약 테이블(설계 문서 §6-4)로 옮긴다. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-14",
+    "kind": "sql",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "Step 안 기울기(drift) — regr_slope",
+    "text": "WITH s AS (\n  SELECT equipment_id,\n         record->>'wafer_id' AS wafer_id,\n         count(*) AS n,\n         regr_slope(value, extract(epoch FROM event_ts)::double precision) AS slope_per_s,\n         regr_r2(value,    extract(epoch FROM event_ts)::double precision) AS r2\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'HTR_PV'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n)\nSELECT equipment_id, wafer_id, n,\n       round(slope_per_s::numeric, 5) AS slope_per_s,\n       round(r2::numeric, 3)          AS r2\nFROM s\nORDER BY abs(slope_per_s) DESC NULLS LAST\nLIMIT 200",
+    "purpose": "DEP Step 동안 HTR_PV 가 초당 얼마나 오르내렸는지(기울기)와 직선에 맞는 정도(R²)",
+    "practice_note": "평균은 같아도 Step 안에서 계속 오르면(드리프트) 문제다 — 기울기는 대표적 FDC Item. Oracle 은 REGR_SLOPE·REGR_R2 그대로 있음. MS SQL 은 없음 → (n·Σxy − Σx·Σy)/(n·Σx² − (Σx)²) 를 SUM 으로 직접 계산(x 는 DATEDIFF 초). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 센서·Step 조건이 식 인덱스 trace_run_sensor_step_recv 를 탄다 — 실행 전체(보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-15",
+    "kind": "sql",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "웨이퍼 한 줄에 센서 여러 개(세로→가로 피벗)",
+    "text": "SELECT equipment_id,\n       record->>'wafer_id' AS wafer_id,\n       min(event_ts) AS wafer_ts,\n       round((avg(value) FILTER (WHERE record->>'sensor_name' = 'HTR_PV'))::numeric, 2)           AS htr_pv,\n       round((avg(value) FILTER (WHERE record->>'sensor_name' = 'CHAMBER_PRESSURE'))::numeric, 4) AS chamber_pressure,\n       round((avg(value) FILTER (WHERE record->>'sensor_name' = 'SIH4_FLOW'))::numeric, 2)        AS sih4_flow,\n       round((avg(value) FILTER (WHERE record->>'sensor_name' = 'NH3_FLOW'))::numeric, 2)         AS nh3_flow,\n       round((avg(value) FILTER (WHERE record->>'sensor_name' = 'HF_VRMS'))::numeric, 2)          AS hf_vrms\nFROM bronze.trace\nWHERE run_id = 'live'\n  AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n  AND record->>'step_id' = 'DEP'\n  AND record->>'wafer_id' IS NOT NULL\nGROUP BY equipment_id, record->>'wafer_id'\nORDER BY wafer_ts DESC\nLIMIT 200",
+    "purpose": "DEP Step 센서 5개 평균을 웨이퍼 한 줄로 — 엑셀·다변량 모델 입력 모양",
+    "practice_note": "원본은 '센서×시각' 세로형이라 웨이퍼 단위 비교·상관 분석 전에 가로로 편다(조건부 집계). MS SQL: AVG(CASE WHEN … THEN value END) 또는 PIVOT 연산자, Oracle: 같은 CASE 방식 또는 PIVOT(11g+). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-16",
+    "kind": "sql",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "세정(PM) 뒤 매수와 센서 값의 상관",
+    "text": "WITH w AS (\n  SELECT equipment_id,\n         record->>'sensor_name' AS sensor_name,\n         record->>'wafer_id'    AS wafer_id,\n         max((record->>'wafers_since_clean')::int) AS wafers_since_clean,\n         avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'sensor_name', record->>'wafer_id'\n)\nSELECT equipment_id, sensor_name,\n       count(*) AS n_wafer,\n       min(wafers_since_clean) AS from_wsc,\n       max(wafers_since_clean) AS to_wsc,\n       round(corr(wafer_mean, wafers_since_clean)::numeric, 3) AS corr_with_wsc\nFROM w\nGROUP BY equipment_id, sensor_name\nHAVING count(*) >= 5\nORDER BY abs(corr(wafer_mean, wafers_since_clean)) DESC NULLS LAST\nLIMIT 200",
+    "purpose": "세정 뒤 처리 매수(wafers_since_clean)가 늘수록 같이 움직이는 센서 — 챔버 오염·소모 드리프트",
+    "practice_note": "상관이 큰 센서는 고정 Limit 대신 PM 주기를 반영한 Limit(또는 보정)이 필요하다 — Limit 설정·Alarm Tuning 근거. Oracle 은 CORR 그대로, MS SQL 은 CORR 없음 → (n·Σxy − Σx·Σy)/SQRT((n·Σx² − (Σx)²)(n·Σy² − (Σy)²)) 로 계산. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-17",
+    "kind": "sql",
+    "category": "Lot별·장비별 비교(TTTM)",
+    "title": "장비 간 비교(TTTM) — 같은 센서·Step 평균과 차이(σ 배수)",
+    "text": "WITH w AS (\n  SELECT equipment_id, record->>'wafer_id' AS wafer_id, avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'CHAMBER_PRESSURE'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n), e AS (\n  SELECT equipment_id, count(*) AS n_wafer,\n         avg(wafer_mean) AS eq_mean, stddev_samp(wafer_mean) AS eq_std\n  FROM w\n  GROUP BY equipment_id\n)\nSELECT equipment_id, n_wafer,\n       round(eq_mean::numeric, 4) AS eq_mean,\n       round(eq_std::numeric, 5)  AS eq_std,\n       round((eq_mean - avg(eq_mean) OVER ())::numeric, 4) AS diff_from_fleet,\n       round(((eq_mean - avg(eq_mean) OVER ()) / nullif(avg(eq_std) OVER (), 0))::numeric, 2) AS delta_sigma,\n       rank() OVER (ORDER BY eq_mean DESC) AS rank_high\nFROM e\nORDER BY equipment_id\nLIMIT 100",
+    "purpose": "DEP Step CHAMBER_PRESSURE 웨이퍼 평균을 장비별로 내고, 전체 평균에서 장비 안 산포(σ) 몇 배 떨어졌는지",
+    "practice_note": "TTTM(Tool-To-Tool Matching): 같은 레시피인데 한 장비만 다르면 그 장비 Limit 을 따로 잡거나 장비를 맞춘다. 화면 '설비 비교'와 같은 계산. 집계 위 창 함수(avg … OVER ())는 MS SQL·Oracle 동일. MS SQL 은 STDEV. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 센서·Step 조건이 식 인덱스 trace_run_sensor_step_recv 를 탄다 — 장비 비교는 웨이퍼가 많을수록 안정적이라 실행 전체(보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-18",
+    "kind": "sql",
+    "category": "Lot별·장비별 비교(TTTM)",
+    "title": "Lot별 웨이퍼 평균·산포",
+    "text": "WITH w AS (\n  SELECT equipment_id,\n         record->>'lot_id'   AS lot_id,\n         record->>'wafer_id' AS wafer_id,\n         min(event_ts) AS wafer_ts,\n         avg(value)    AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'HTR_PV'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'lot_id', record->>'wafer_id'\n)\nSELECT equipment_id, lot_id,\n       count(*) AS n_wafer,\n       min(wafer_ts) AS lot_first_ts,\n       max(wafer_ts) AS lot_last_ts,\n       round(avg(wafer_mean)::numeric, 3)         AS lot_mean,\n       round(stddev_samp(wafer_mean)::numeric, 4) AS lot_std,\n       round((max(wafer_mean) - min(wafer_mean))::numeric, 3) AS lot_range\nFROM w\nGROUP BY equipment_id, lot_id\nORDER BY lot_first_ts DESC\nLIMIT 200",
+    "purpose": "Lot 마다 웨이퍼 몇 장, HTR_PV(DEP) 평균·σ·범위 — Lot 간 차이",
+    "practice_note": "수율·계측 이슈가 Lot 단위로 올라오면 먼저 이 표로 해당 Lot 이 다른 Lot 과 다른지 본다. Lot 시작·끝은 첫·마지막 웨이퍼 시각으로 근사(이벤트 테이블 없음). MS SQL STDEV, Oracle STDDEV_SAMP. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. Lot 은 시간 창 경계에서 잘리면 Lot 평균·범위가 틀어지므로 창을 걸지 않는다 — 센서·Step 식 인덱스로 실행 전체(보존 60분)도 빠르다. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-19",
+    "kind": "sql",
+    "category": "Lot별·장비별 비교(TTTM)",
+    "title": "센서별 장비 순위(같은 Step 평균)",
+    "text": "WITH e AS (\n  SELECT record->>'sensor_name' AS sensor_name,\n         equipment_id,\n         avg(value) AS eq_mean,\n         count(*)   AS n\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n    AND record->>'step_id' = 'DEP'\n  GROUP BY record->>'sensor_name', equipment_id\n)\nSELECT sensor_name, equipment_id, n,\n       round(eq_mean::numeric, 4) AS eq_mean,\n       dense_rank() OVER (PARTITION BY sensor_name ORDER BY eq_mean DESC) AS rank_in_sensor,\n       round((eq_mean / nullif(avg(eq_mean) OVER (PARTITION BY sensor_name), 0) * 100 - 100)::numeric, 2) AS pct_vs_fleet\nFROM e\nORDER BY sensor_name, rank_in_sensor\nLIMIT 500",
+    "purpose": "센서마다 DEP 평균이 높은 장비 순위와 전체 평균 대비 % 차이",
+    "practice_note": "장비 8대 중 어느 센서에서 누가 튀는지 한 번에 훑는다(TTTM 1차 선별). DENSE_RANK 는 MS SQL·Oracle 동일. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-20",
+    "kind": "sql",
+    "category": "기준선 대비 이탈(±3σ, UCL/LCL)",
+    "title": "기준선(처음 10매)으로 UCL/LCL 만들고 이후 웨이퍼 판정",
+    "text": "WITH w AS (\n  SELECT equipment_id, record->>'wafer_id' AS wafer_id,\n         min(event_ts) AS wafer_ts, avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'HTR_PV'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n), seq AS (\n  SELECT w.*, row_number() OVER (PARTITION BY equipment_id ORDER BY wafer_ts) AS wafer_seq\n  FROM w\n), base AS (\n  SELECT equipment_id, count(*) AS n_base,\n         avg(wafer_mean) AS base_mean, stddev_samp(wafer_mean) AS base_std\n  FROM seq\n  WHERE wafer_seq <= 10\n  GROUP BY equipment_id\n)\nSELECT s.equipment_id, s.wafer_seq, s.wafer_id, s.wafer_ts,\n       round(s.wafer_mean::numeric, 3) AS wafer_mean,\n       round((b.base_mean - 3 * b.base_std)::numeric, 3) AS lcl,\n       round((b.base_mean + 3 * b.base_std)::numeric, 3) AS ucl,\n       round(((s.wafer_mean - b.base_mean) / nullif(b.base_std, 0))::numeric, 2) AS z,\n       CASE WHEN s.wafer_seq <= 10 THEN 'baseline'\n            WHEN abs(s.wafer_mean - b.base_mean) > 3 * b.base_std THEN 'OUT'\n            ELSE 'in' END AS judge\nFROM seq s\nJOIN base b ON b.equipment_id = s.equipment_id\nORDER BY s.equipment_id, s.wafer_seq\nLIMIT 500",
+    "purpose": "장비별 처음 10매로 평균±3σ 관리 한계를 만들고, 그 뒤 웨이퍼가 한계 밖(OUT)인지",
+    "practice_note": "Limit 설정의 기본형(SPC 관리도). 실무에선 기준선 웨이퍼를 PM 직후·정상 확인된 구간으로 고르고, 너무 좁으면 오알람(FP)이 늘어 k(3σ)를 조정 — Alarm Tuning. CTE·ROW_NUMBER 는 MS SQL·Oracle 동일(Oracle 은 WITH 앞에 아무것도 없어야 함). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 기준선(처음 10매)이 창에 따라 바뀌면 안 되므로 창을 걸지 않는다 — 센서·Step 식 인덱스로 실행 전체(보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-21",
+    "kind": "sql",
+    "category": "기준선 대비 이탈(±3σ, UCL/LCL)",
+    "title": "센서 여러 개 중 가장 크게 벗어난 웨이퍼(z 상위)",
+    "text": "WITH w AS (\n  SELECT equipment_id,\n         record->>'sensor_name' AS sensor_name,\n         record->>'wafer_id'    AS wafer_id,\n         avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'sensor_name', record->>'wafer_id'\n), z AS (\n  SELECT w.*,\n         (wafer_mean - avg(wafer_mean) OVER (PARTITION BY equipment_id, sensor_name))\n           / nullif(stddev_samp(wafer_mean) OVER (PARTITION BY equipment_id, sensor_name), 0) AS z\n  FROM w\n)\nSELECT equipment_id, sensor_name, wafer_id,\n       round(wafer_mean::numeric, 4) AS wafer_mean,\n       round(z::numeric, 2) AS z\nFROM z\nWHERE z IS NOT NULL\nORDER BY abs(z) DESC\nLIMIT 20",
+    "purpose": "장비×센서 안에서 웨이퍼 평균이 평균에서 σ 몇 배 떨어졌는지 — 상위 20건",
+    "practice_note": "어느 센서가 먼저 튀었는지 고를 때(원인 센서 후보). 전체 기간 평균·σ 를 쓰므로 이상 웨이퍼가 많으면 σ 가 커져 둔해진다 — 정식 판정은 SQL-20 의 기준선 방식. MS SQL 은 TOP 20 … ORDER BY ABS(z) DESC, Oracle 은 FETCH FIRST 20 ROWS ONLY. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다."
+  },
+  {
+    "id": "SQL-22",
+    "kind": "sql",
+    "category": "연속 이탈 N매",
+    "title": "기준선 평균 한쪽으로 연속 N매(런 규칙) — 섬과 틈(gaps & islands)",
+    "text": "WITH w AS (\n  SELECT equipment_id, record->>'wafer_id' AS wafer_id,\n         min(event_ts) AS wafer_ts, avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'HTR_PV'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n), seq AS (\n  SELECT w.*,\n         row_number() OVER (PARTITION BY equipment_id ORDER BY wafer_ts) AS wafer_seq,\n         CASE WHEN wafer_mean >= avg(wafer_mean) OVER (PARTITION BY equipment_id) THEN 'above' ELSE 'below' END AS side\n  FROM w\n), grp AS (\n  SELECT seq.*,\n         wafer_seq - row_number() OVER (PARTITION BY equipment_id, side ORDER BY wafer_seq) AS island\n  FROM seq\n)\nSELECT equipment_id, side,\n       count(*)       AS run_len,\n       min(wafer_seq) AS from_seq,\n       max(wafer_seq) AS to_seq,\n       min(wafer_ts)  AS from_ts,\n       max(wafer_ts)  AS to_ts\nFROM grp\nGROUP BY equipment_id, side, island\nHAVING count(*) >= 3\nORDER BY run_len DESC, equipment_id\nLIMIT 200",
+    "purpose": "평균보다 위(또는 아래)인 웨이퍼가 연속 몇 매 이어졌는지 — 3매 이상 구간",
+    "practice_note": "한 점 ±3σ 이탈보다 먼저 드리프트를 잡는 규칙(Western Electric·Nelson 런 규칙: 같은 쪽 연속 7~9점). 실무 기준 N(보통 7)은 HAVING 숫자로 바꾼다. 섬과 틈 기법(순번 − 그룹 안 순번)은 MS SQL·Oracle 동일. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 연속 N매·추세는 이력이 끊기면 안 되므로 창을 걸지 않는다 — 센서·Step 식 인덱스로 실행 전체(보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-23",
+    "kind": "sql",
+    "category": "알람 집계·FP 확인",
+    "title": "장비·구간별 알람 건수(지연·끊김·복귀)",
+    "text": "SELECT equipment_id, hop_id,\n       count(*) FILTER (WHERE to_state = 'delayed') AS n_delayed,\n       count(*) FILTER (WHERE to_state = 'down')    AS n_down,\n       count(*) FILTER (WHERE to_state = 'ok')      AS n_recovered,\n       min(at_ts) AS first_at,\n       max(at_ts) AS last_at\nFROM ops.alert\nWHERE run_id = 'live'\nGROUP BY equipment_id, hop_id\nORDER BY n_down DESC, n_delayed DESC, equipment_id\nLIMIT 200",
+    "purpose": "어느 장비·구간에서 알람이 많이 나는지(상태별)",
+    "practice_note": "알람 상위 장비·구간이 Alarm Tuning 1순위. ops.alert 는 경로(수집) 알람만 담는다 — 값 이상(FDC) 알람 칼럼은 아직 없음(갭 G-6). MS SQL·Oracle 은 SUM(CASE WHEN to_state='down' THEN 1 ELSE 0 END). run_id = 'live' 를 상수로 적는다(인덱스 alert_run_at). 재생 샘플은 'e2e-sample'."
+  },
+  {
+    "id": "SQL-24",
+    "kind": "sql",
+    "category": "구간별 끊김 시간 합계",
+    "title": "알람 1건 = 시작~복귀, 구간별 끊김·지연 시간 합계",
+    "text": "WITH a AS (\n  SELECT alert_id, equipment_id, hop_id, at_ts, from_state, to_state\n  FROM ops.alert\n  WHERE run_id = 'live'\n), ep AS (\n  SELECT s.equipment_id, s.hop_id, s.at_ts AS start_ts,\n         (SELECT min(x.at_ts) FROM a x\n           WHERE x.equipment_id = s.equipment_id AND x.hop_id = s.hop_id\n             AND x.to_state = 'ok' AND x.at_ts > s.at_ts) AS end_ts\n  FROM a s\n  WHERE s.from_state = 'ok'\n)\nSELECT equipment_id, hop_id,\n       count(*) AS n_episode,\n       count(*) FILTER (WHERE end_ts IS NULL) AS n_open,\n       round(sum(extract(epoch FROM coalesce(end_ts, now()) - start_ts))::numeric, 1) AS total_s,\n       round(max(extract(epoch FROM coalesce(end_ts, now()) - start_ts))::numeric, 1) AS longest_s\nFROM ep\nGROUP BY equipment_id, hop_id\nORDER BY total_s DESC\nLIMIT 200",
+    "purpose": "정상→지연/끊김으로 바뀐 때부터 정상 복귀까지를 한 건으로 묶어 구간별 합계·최장",
+    "practice_note": "월간 보고의 '수집 가동률·끊김 시간' 원천. 아직 복귀 안 한 건(n_open)은 지금까지로 계산. 상관 서브쿼리는 MS SQL·Oracle 동일(MS SQL 은 OUTER APPLY 로도 씀). 시간 차는 MS SQL DATEDIFF, Oracle INTERVAL 변환. run_id = 'live' 를 상수로 적는다(인덱스 alert_run_at). 재생 샘플은 'e2e-sample'."
+  },
+  {
+    "id": "SQL-25",
+    "kind": "sql",
+    "category": "알람 집계·FP 확인",
+    "title": "금방 저절로 풀린 알람(오알람 후보) 비율 — lead",
+    "text": "WITH a AS (\n  SELECT equipment_id, hop_id, at_ts, from_state, to_state,\n         lead(to_state) OVER (PARTITION BY equipment_id, hop_id ORDER BY at_ts) AS next_state,\n         lead(at_ts)    OVER (PARTITION BY equipment_id, hop_id ORDER BY at_ts) AS next_ts\n  FROM ops.alert\n  WHERE run_id = 'live'\n)\nSELECT equipment_id, hop_id,\n       count(*) AS n_delayed_alarm,\n       count(*) FILTER (WHERE next_state = 'ok' AND next_ts - at_ts <= interval '30 seconds') AS n_self_cleared_30s,\n       round(100.0 * count(*) FILTER (WHERE next_state = 'ok' AND next_ts - at_ts <= interval '30 seconds') / count(*), 1) AS self_cleared_pct\nFROM a\nWHERE to_state = 'delayed'\nGROUP BY equipment_id, hop_id\nORDER BY self_cleared_pct DESC, n_delayed_alarm DESC\nLIMIT 200",
+    "purpose": "'지연' 알람 뒤 끊김으로 안 가고 30초 안에 정상으로 돌아온 비율 — 오알람(FP) 후보",
+    "practice_note": "FP%(오알람 비율) 정식 계산은 사람이 '실제 이상/오알람'을 표시한 라벨이 있어야 한다. 라벨이 없을 때 '짧게 저절로 풀린 알람'을 FP 후보로 보고 지연 배수(2×)·지속 조건을 조정한다 — Alarm Tuning. LEAD 는 MS SQL·Oracle 동일, interval 비교는 MS SQL DATEDIFF(second, at_ts, next_ts) <= 30, Oracle next_ts - at_ts <= INTERVAL '30' SECOND. run_id = 'live' 를 상수로 적는다(인덱스 alert_run_at). 재생 샘플은 'e2e-sample'."
+  },
+  {
+    "id": "SQL-26",
+    "kind": "sql",
+    "category": "알람 집계·FP 확인",
+    "title": "5분 단위 알람 건수(시간대 몰림)",
+    "text": "SELECT date_bin('5 minutes', at_ts, timestamptz '2026-01-01 00:00:00+00') AS bucket_utc,\n       count(*) AS n_alert,\n       count(*) FILTER (WHERE to_state = 'down') AS n_down,\n       count(DISTINCT equipment_id) AS n_equipment\nFROM ops.alert\nWHERE run_id = 'live'\nGROUP BY bucket_utc\nORDER BY bucket_utc DESC\nLIMIT 288",
+    "purpose": "알람이 특정 시간대에 몰리는지 — 여러 장비가 같은 시각에 나면 공용 구간(수집기·네트워크) 의심",
+    "practice_note": "여러 장비 동시 알람은 장비 문제가 아니라 공용 수집기·스위치 문제인 경우가 많다. 날짜로 보려면 (at_ts AT TIME ZONE 'Asia/Seoul')::date. MS SQL 2022+ DATE_BUCKET(minute, 5, at_ts), 그 전은 DATEADD(minute, DATEDIFF(minute, 0, at_ts)/5*5, 0). Oracle 은 TRUNC(at_ts,'HH24') + FLOOR(EXTRACT(MINUTE FROM at_ts)/5)*5/1440. run_id = 'live' 를 상수로 적는다(인덱스 alert_run_at). 재생 샘플은 'e2e-sample'."
+  },
+  {
+    "id": "SQL-27",
+    "kind": "sql",
+    "category": "윈도 함수(lag/lead, row_number, 이동평균)",
+    "title": "웨이퍼 평균 추세 + 5매 이동평균 + 직전 대비 변화",
+    "text": "WITH w AS (\n  SELECT equipment_id, record->>'wafer_id' AS wafer_id,\n         min(event_ts) AS wafer_ts, avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'HTR_PV'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n)\nSELECT equipment_id, wafer_id, wafer_ts,\n       round(wafer_mean::numeric, 3) AS wafer_mean,\n       round(avg(wafer_mean) OVER (PARTITION BY equipment_id ORDER BY wafer_ts\n                                   ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)::numeric, 3) AS ma5,\n       round((wafer_mean - lag(wafer_mean) OVER (PARTITION BY equipment_id ORDER BY wafer_ts))::numeric, 3) AS delta_prev,\n       lead(wafer_id) OVER (PARTITION BY equipment_id ORDER BY wafer_ts) AS next_wafer\nFROM w\nORDER BY equipment_id, wafer_ts DESC\nLIMIT 500",
+    "purpose": "장비별 웨이퍼 평균의 흐름 — 이동평균으로 잡음을 줄이고 직전 웨이퍼 대비 변화량",
+    "practice_note": "화면 추세 그래프와 같은 데이터. 이동평균(MA)·EWMA 는 작은 드리프트를 보는 데 쓴다. ROWS BETWEEN … PRECEDING 은 MS SQL 2012+·Oracle 동일. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 이동평균·추세는 이력이 끊기면 안 되므로 창을 걸지 않는다 — 센서·Step 식 인덱스로 실행 전체(보존 60분). 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "SQL-28",
+    "kind": "sql",
+    "category": "윈도 함수(lag/lead, row_number, 이동평균)",
+    "title": "장비별 지금 처리 중인 Context(최신 1건) — row_number",
+    "text": "WITH last AS (\n  SELECT equipment_id, collect_id,\n         row_number() OVER (PARTITION BY equipment_id ORDER BY event_ts DESC, collect_id DESC) AS rn\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND received_ts > now() - interval '30 minutes'   -- 최근 30분(FDC '최근 N분')\n)\nSELECT t.equipment_id,\n       t.record->>'chamber_id' AS chamber_id,\n       t.record->>'lot_id'     AS lot_id,\n       t.record->>'wafer_id'   AS wafer_id,\n       t.record->>'recipe_id'  AS recipe_id,\n       t.record->>'step_id'    AS step_id,\n       (t.record->>'wafers_since_clean')::int AS wafers_since_clean,\n       t.event_ts    AS last_event_ts,\n       t.received_ts AS last_rx_ts\nFROM last\nJOIN bronze.trace t ON t.run_id = 'live' AND t.collect_id = last.collect_id\nWHERE last.rn = 1\nORDER BY t.equipment_id\nLIMIT 100",
+    "purpose": "장비마다 마지막으로 받은 값의 Lot·Wafer·Recipe·Step·세정 후 매수",
+    "practice_note": "'지금 무엇을 돌리고 있나'(Context) 확인 — 알람이 나면 영향 Lot·Wafer 를 바로 찾는다. PostgreSQL 은 DISTINCT ON (equipment_id) 로 더 짧게 쓸 수 있지만 MS SQL·Oracle 엔 없어 ROW_NUMBER 방식을 쓴다(Oracle 은 KEEP (DENSE_RANK LAST) 도 가능). run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 최근 30분 창(received_ts > now() - interval '30 minutes')은 FDC 화면의 '최근 N분' 습관 — 실시간 데이터가 쌓여도 읽는 양이 창 크기에만 비례한다(인덱스 trace_run_recv). MS SQL: received_ts > DATEADD(minute, -30, SYSUTCDATETIME()), Oracle: received_ts > SYSTIMESTAMP - INTERVAL '30' MINUTE. 재생 샘플(2026-01-05)은 now() 기준 창에 안 들어오므로 그때는 시간 창 줄을 지운다. 30분 넘게 아무것도 안 보낸 장비는 목록에서 빠진다 — 그런 장비는 SQL-04 로 본다. 성능: 순번은 작은 칼럼(equipment_id·collect_id·event_ts)으로만 먼저 매기고, 1등 8행만 PK(run_id, collect_id)로 다시 찾아 record 를 펼친다(키 먼저 고르고 나중에 붙이기) — 큰 jsonb 를 정렬에 싣지 않는다. MS SQL·Oracle 도 같은 구조."
+  },
+  {
+    "id": "SQL-29",
+    "kind": "sql",
+    "category": "CTE·서브쿼리",
+    "title": "장비 평균보다 높은 웨이퍼만(서브쿼리 vs CTE)",
+    "text": "WITH w AS (\n  SELECT equipment_id, record->>'wafer_id' AS wafer_id,\n         min(event_ts) AS wafer_ts, avg(value) AS wafer_mean\n  FROM bronze.trace\n  WHERE run_id = 'live'\n    AND record->>'sensor_name' = 'SIH4_FLOW'\n    AND record->>'step_id' = 'DEP'\n    AND record->>'wafer_id' IS NOT NULL\n  GROUP BY equipment_id, record->>'wafer_id'\n)\nSELECT w.equipment_id, w.wafer_id, w.wafer_ts,\n       round(w.wafer_mean::numeric, 3) AS wafer_mean,\n       round(e.eq_mean::numeric, 3)    AS eq_mean\nFROM w\nJOIN (SELECT equipment_id, avg(wafer_mean) AS eq_mean FROM w GROUP BY equipment_id) e\n  ON e.equipment_id = w.equipment_id\nWHERE w.wafer_mean > e.eq_mean\nORDER BY w.equipment_id, w.wafer_ts DESC\nLIMIT 500",
+    "purpose": "DEP Step SIH4_FLOW 웨이퍼 평균이 그 장비 평균보다 높은 웨이퍼 목록",
+    "practice_note": "'평균보다 높은 것만' 은 서브쿼리·CTE 기본형(가스 유량이 높게 치우친 웨이퍼 → MFC 점검 후보). 같은 CTE 를 두 번 쓰는 구조는 MS SQL·Oracle 동일. run_id = 'live' 를 상수로 적는다(max(run_id) 하위 쿼리 대신 — 인덱스 첫 칼럼과 같아 바로 탄다). 재생 샘플은 'e2e-sample' 로 바꾼다. 센서·Step 식 인덱스 trace_run_sensor_step_recv 로 실행 전체(보존 60분)도 빠르다. 운영 DB(보존 수개월)에서는 기간 조건(예: 최근 7일)을 꼭 붙인다."
+  },
+  {
+    "id": "Q-01",
+    "kind": "question",
+    "category": "데이터 신선도·수집 지연",
+    "title": "늦게 들어오는 장비",
+    "text": "지금 수신이 늦거나 끊긴 장비 있어요?",
+    "purpose": "장비·구간별 마지막 생존 신호 나이와 지연·끊김 판정",
+    "practice_note": "아침 점검 첫 질문. 답은 구간 ID·마지막 수신 시각·나이(초)를 포함해야 한다.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-02"
+    ]
+  },
+  {
+    "id": "Q-02",
+    "kind": "question",
+    "category": "데이터 신선도·수집 지연",
+    "title": "시계 어긋남",
+    "text": "센서 값 발생 시각과 수집 시각 차이가 가장 큰 장비는 어디예요?",
+    "purpose": "장비별 수집 지연(received_ts − event_ts) 분포",
+    "practice_note": "음수면 시계 어긋남(NTP), 크면 묶음 전송(FTP 파일 드롭).",
+    "answerable": true,
+    "related_sql": [
+      "SQL-03"
+    ]
+  },
+  {
+    "id": "Q-03",
+    "kind": "question",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "결측 센서",
+    "text": "값이 비어 있는(결측) 센서가 있어요?",
+    "purpose": "장비×센서 결측 건수·비율",
+    "practice_note": "0건이 정상. 있으면 전처리 '결측 보간/제외' 설정 근거.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-06"
+    ]
+  },
+  {
+    "id": "Q-04",
+    "kind": "question",
+    "category": "결측·중복·순서 확인(Data Validation)",
+    "title": "중복 수집",
+    "text": "같은 값이 두 번 들어온 중복 수집이 있어요?",
+    "purpose": "같은 장비·센서·시각 2건 이상",
+    "practice_note": "수집기 재시작·파일 재처리 뒤 확인.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-07"
+    ]
+  },
+  {
+    "id": "Q-05",
+    "kind": "question",
+    "category": "샘플링 주기 확인",
+    "title": "샘플링 주기",
+    "text": "센서별 실제 샘플링 주기가 몇 Hz예요?",
+    "purpose": "연속 샘플 간격 평균·최소·최대와 Hz 환산",
+    "practice_note": "설정값과 다르면 샘플 누락 또는 설정 오류.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-11"
+    ]
+  },
+  {
+    "id": "Q-06",
+    "kind": "question",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "웨이퍼 요약값",
+    "text": "최근 웨이퍼들의 DEP 단계 HTR_PV 평균·최대·최소 보여 줘",
+    "purpose": "웨이퍼×Step FDC Item 표",
+    "practice_note": "센서 이름·Step 을 바꿔 물으면 같은 모양으로 답한다.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-13"
+    ]
+  },
+  {
+    "id": "Q-07",
+    "kind": "question",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "Step 안 드리프트",
+    "text": "DEP 단계에서 HTR_PV 가 계속 오르는 웨이퍼가 있어요?",
+    "purpose": "웨이퍼별 Step 안 기울기(regr_slope)·R²",
+    "practice_note": "기울기 절댓값이 큰 순서. 평균만으로는 안 보이는 드리프트.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-14"
+    ]
+  },
+  {
+    "id": "Q-08",
+    "kind": "question",
+    "category": "Lot별·장비별 비교(TTTM)",
+    "title": "장비 비교",
+    "text": "DEP 단계 CHAMBER_PRESSURE 를 장비끼리 비교해 줘",
+    "purpose": "장비별 평균·σ·전체 대비 차이(σ 배수)",
+    "practice_note": "TTTM. 화면 '설비 비교'와 같은 계산.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-17",
+      "SQL-19"
+    ]
+  },
+  {
+    "id": "Q-09",
+    "kind": "question",
+    "category": "Lot별·장비별 비교(TTTM)",
+    "title": "Lot 비교",
+    "text": "Lot별 HTR_PV 평균과 산포를 비교해 줘",
+    "purpose": "Lot 마다 웨이퍼 수·평균·σ·범위",
+    "practice_note": "계측·수율 이슈가 Lot 단위로 올라왔을 때.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-18"
+    ]
+  },
+  {
+    "id": "Q-10",
+    "kind": "question",
+    "category": "기준선 대비 이탈(±3σ, UCL/LCL)",
+    "title": "3σ 이탈",
+    "text": "기준선 ±3σ 를 벗어난 웨이퍼가 있어요?",
+    "purpose": "처음 10매 기준선의 UCL/LCL 과 이후 웨이퍼 판정",
+    "practice_note": "기준선 구간(처음 N매)을 답에 밝혀야 한다.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-20"
+    ]
+  },
+  {
+    "id": "Q-11",
+    "kind": "question",
+    "category": "연속 이탈 N매",
+    "title": "연속 치우침",
+    "text": "평균보다 한쪽으로 연속해서 치우친 웨이퍼가 몇 매예요?",
+    "purpose": "런 규칙(같은 쪽 연속 N매) 구간",
+    "practice_note": "한 점 이탈 전에 드리프트를 먼저 잡는 규칙.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-22"
+    ]
+  },
+  {
+    "id": "Q-12",
+    "kind": "question",
+    "category": "구간별 끊김 시간 합계",
+    "title": "끊김 시간 합계",
+    "text": "구간별로 끊기거나 늦었던 시간이 모두 몇 초예요?",
+    "purpose": "알람 시작~복귀 시간을 구간별로 합계",
+    "practice_note": "수집 가동률 보고의 원천.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-24"
+    ]
+  },
+  {
+    "id": "Q-13",
+    "kind": "question",
+    "category": "윈도 함수(lag/lead, row_number, 이동평균)",
+    "title": "지금 Context",
+    "text": "장비마다 지금 처리 중인 Lot·Wafer·Recipe·Step 은?",
+    "purpose": "장비별 최신 1건의 Context",
+    "practice_note": "알람 시 영향 Lot·Wafer 찾기.",
+    "answerable": true,
+    "related_sql": [
+      "SQL-28"
+    ]
+  },
+  {
+    "id": "Q-14",
+    "kind": "question",
+    "category": "알람 집계·FP 확인",
+    "title": "오알람 비율(FP%)",
+    "text": "오늘 오알람(FP) 비율이 몇 %예요?",
+    "purpose": "FP%(오알람 비율) KPI",
+    "practice_note": "정식 FP% 는 사람의 판정 라벨(실제 이상/오알람)이 필요. 지금은 '30초 안에 저절로 풀린 지연 알람' 비율(SQL-25)을 FP 후보로만 답할 수 있다. 화면 상단 KPI(fp_rate)는 fmc-data 판정 루프가 계산.",
+    "answerable": false,
+    "related_sql": [
+      "SQL-25"
+    ],
+    "not_answerable_reason": "ops.alert 에 사람 판정 라벨(실제 이상/오알람) 칼럼이 없다 — 정확한 FP% 는 SQL 로 못 냄. 근사(저절로 풀린 알람 비율)만 가능"
+  },
+  {
+    "id": "Q-15",
+    "kind": "question",
+    "category": "알람 집계·FP 확인",
+    "title": "Step·센서별 알람",
+    "text": "어제 DEP 단계 HTR_PV 알람이 몇 건이에요?",
+    "purpose": "센서·Step 단위 값 이상(FDC) 알람 건수",
+    "practice_note": "값 이상 알람이 DB 에 쌓이면 답할 수 있다. 지금은 경로 알람 건수(SQL-23) 또는 기준선 이탈 웨이퍼 수(SQL-20)로 대신 답하고 한계를 밝힌다.",
+    "answerable": false,
+    "related_sql": [
+      "SQL-20",
+      "SQL-23"
+    ],
+    "not_answerable_reason": "ops.alert 는 수집 경로 알람만 담고 센서·Step 칼럼이 없다(갭 G-6). 값 이상 알람 테이블이 생기면 답 가능"
+  },
+  {
+    "id": "Q-16",
+    "kind": "question",
+    "category": "웨이퍼·Step 요약 통계(FDC Item)",
+    "title": "Lot 시작·끝과 세정 이력",
+    "text": "LOT-07-0001 이 언제 시작해서 언제 끝났고, 그 전 세정은 언제였어요?",
+    "purpose": "Lot 시작·끝 시각과 세정(PM) 이벤트",
+    "practice_note": "Lot 시작·끝은 첫·마지막 웨이퍼 시각으로 근사(SQL-18), 세정 이력은 wafers_since_clean 값으로 '세정 뒤 몇 매째'까지만 알 수 있다.",
+    "answerable": false,
+    "related_sql": [
+      "SQL-18",
+      "SQL-28"
+    ],
+    "not_answerable_reason": "Lot·Wafer 시작·끝, 세정 이벤트를 담는 bronze.event 테이블이 없다(갭 G-2) — 근사만 가능"
+  }
+]

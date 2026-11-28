@@ -1,0 +1,83 @@
+# fmc-live 실시간 모드 설정 (W1-P3-06 §2·§3-2, 담당 A) — 계약 v0.2 레코드를 벽시계로 계속 만든다.
+# 센서 11개·기준값·σ·정상 기울기·장비 간 차이는 시제품 E(산출물/최종/FMC/시제품_E_모니터링/viewer/model.js SENSORS·makeTrueBase,
+#   만든방법.md §2)와 같은 값이다. 단계별 설정값(RF 꺼짐·퍼지 압력 등)은 config/sample.yaml과 같은 값이다.
+# 수치 표기: [근거] = 수업 자료(출처는 sample.yaml·만든방법.md에 있음) / [가정값] = 모르는 값을 임의로 둔 것
+# 기본 동작 = 8대 모두 정상, 끝없이. 이상·끊김은 POST /demo/inject로만 들어간다(사용자 결정 "정상 고정 + 주입").
+
+seed: 42                         # [가정값] 장비별 기준선·잡음 난수. 같은 시드 + 같은 시작 시각 = 같은 값
+wafer_period_s: 15               # 장비마다 웨이퍼 1매 = 15초(시제품 E와 같음). 장비 사이는 15/8초씩 엇갈려 시작
+clean_every_wafers: 25           # [근거] Lot 25매 처리 뒤 NF3 세정(24일 9시). 실시간 모드는 세정을 Lot 사이 반송 시간에 끝난 것으로 둔다(세정 trace 없음, 아래 README §fmc-live 단순화)
+
+heartbeat_interval_s:            # 구간별 생존 신호 기대 주기 — sample.yaml과 같음 [가정값]
+  equipment_alive: 5
+  linktest: 10
+  collector_alive: 5
+
+latency_ms:                      # [가정값] 정상 때 지연 — sample.yaml과 같음
+  send_buffer: [0, 30]
+  link: [20, 120]
+
+spool:                           # 끊김 동안 데이터를 잃지 않게 — GEM 스풀링 흉내(W1-P3-06 I). spool: false 로 줄여 써도 된다
+  enabled: true                  # path:PC·LINK·COL 동안 trace를 설비 쪽 큐에 쌓고, 풀리면 원래 순서로 다시 보냄(event_ts 그대로, 늦게 수신)
+  max_records: 10000             # [가정값] 장비마다 최대 쌓는 건수(MaxSpoolCount). trace 약 6.5건/초 → 약 25분 끊김까지 손실 없음
+  overflow: drop_oldest          # 꽉 차면 가장 오래된 것을 버림(OverWriteSpool=1). drop_newest = 새 것을 버림(=0). 버린 수는 /demo/state에
+  flush_rate_per_s: 1000         # [가정값] 복구 뒤 다시 보내는 속도(건/초) — 10,000건이면 10초
+
+# 드리프트 이상(A06·A07·A08·chamber 등) 진행 속도 배수 (W1-P3-06 R). 1 = 설계값 — 대표 센서가 웨이퍼마다 1σ 이하씩 누적으로 벗어나고
+#   (A06 −1.0σ·A07 +1.0σ·A08 +0.8σ/매, live_engine.VALUE_FAULTS 표), 판정 규칙(5σ 단발·같은 계통 4σ 2개·EWMA)이 주입 뒤 5매 안팎에 잡는다.
+#   현장 FDC처럼 '잘 돌다가 서서히' 벗어나는 그림이 화면 추세에 보이게 하는 값이다. 빠른 시연이 필요하면 올린다(2 = 두 배 빨리, 0 이하는 시작 때 오류).
+#   A05(Wafer Sliding)는 그 웨이퍼 한 장의 사건이라 이 값과 상관없이 단발이다. 주입 때 진행 중인 웨이퍼가 아직 DEP 전이면 그 웨이퍼부터 건다
+drift_rate_scale: 1.0
+
+delay_lag_s: 15                  # path:delay 주입 때 통신 구간 레코드(trace·equipment_alive·linktest)를 정상보다 이만큼(초) 늦게 수신(일정 지연). linktest 기대 10초보다 커야 지연 규칙이 보고, 0 초과·5 × equipment_alive(5초) = 25 미만이어야 '끊김'이 아님. 벗어나면 시작 때 오류
+
+recipe:                          # 웨이퍼당 12초 + 반송 3초 = 15초. 단계 이름·길이는 sample.yaml RCP-SIN-A와 같음 [가정값]
+  recipe_id: RCP-SIN-A
+  trace_id: 1                    # SECS TRID [가정값]
+  chamber_id: CH-A               # 시제품 E는 장비당 챔버 1개(세정 후 매수를 장비마다 셈)
+  transfer_s: 3                  # 웨이퍼 사이 반송 — trace 없음, heartbeat는 계속
+  steps:
+    - { step_id: STABILIZE, duration_s: 2 }
+    - { step_id: DEP, duration_s: 8 }
+    - { step_id: PURGE, duration_s: 1 }
+    - { step_id: PUMP, duration_s: 1 }
+
+noise:                           # 웨이퍼 요약값의 흩어짐이 σ가 되도록: 값 = 기대값 + 웨이퍼 잡음(σ) + 표본 잡음(0.3σ)
+  wafer_sd_factor: 1.0           # [가정값] 웨이퍼마다 한 번 뽑는 잡음(시제품 E의 웨이퍼 1매 잡음과 같은 크기)
+  sample_sd_factor: 0.3          # [가정값] 웨이퍼 안 표본마다 더하는 잡음
+
+equipment_variation:             # 시제품 E makeTrueBase — 장비 기준선 = 평균 + 0.7σ × N(0,1), EQP-05 히터 출력 +4.5σ(설비 비교 시연)
+  base_sd_factor: 0.7
+  offsets_sd:
+    EQP-05: { 1010: 4.5 }
+
+# sampling_hz: 센서마다 다른 수집 주기 [가정값] — RF·압력은 빠르게, 가스·APC·OES는 중간, 히터는 느리게(열 시정수가 김).
+#   설비 로그 1초([근거] 수업 02-2·04차시)보다 느린 센서를 두어 행 수를 줄였다(웨이퍼 1매 98행). 단계 시작에 표본 1개는 꼭 있다.
+# mean·sd·slope: 시제품 E SENSORS와 같음(DEP 단계 값). slope = 세정 후 1매당 정상 변화 [근거] 공정진단 개요 p.28·04차시 p.16
+# setpoint: DEP 말고 다른 단계의 고정값(sample.yaml과 같음). 적지 않은 단계는 DEP와 같은 식(기준선 + 기울기 × 세정 후 매수)을 쓴다.
+#   값이 0인 단계는 꺼짐(RF 꺼짐·가스 닫힘)이라 0을 그대로 보고한다. 이상 주입은 '기준선 식'을 쓰는 단계에만 걸린다.
+sensors:
+  - { svid: 1004, name: HTR_PV,           unit: degC,  mean: 350.0, sd: 0.15, slope: 0.0,    sampling_hz: 0.2, setpoint: {} }
+  - { svid: 1010, name: HTR_OUT,          unit: pct,   mean: 40.0,  sd: 0.3,  slope: 0.40,   sampling_hz: 0.2, setpoint: {} }
+  - { svid: 1001, name: HF_VRMS,          unit: V,     mean: 252.0, sd: 0.4,  slope: 0.33,   sampling_hz: 1.0, setpoint: { STABILIZE: 0.0, PURGE: 0.0, PUMP: 0.0 } }
+  - { svid: 1012, name: HF_LOAD,          unit: pct,   mean: 45.0,  sd: 0.2,  slope: 0.11,   sampling_hz: 1.0, setpoint: { STABILIZE: 0.0, PURGE: 0.0, PUMP: 0.0 } }
+  - { svid: 1013, name: HF_TUNE,          unit: pct,   mean: 55.0,  sd: 0.2,  slope: -0.066, sampling_hz: 1.0, setpoint: { STABILIZE: 0.0, PURGE: 0.0, PUMP: 0.0 } }
+  - { svid: 1006, name: RF_REF_POWER,     unit: W,     mean: 5.0,   sd: 0.3,  slope: 0.0,    sampling_hz: 1.0, setpoint: { STABILIZE: 0.0, PURGE: 0.0, PUMP: 0.0 } }
+  - { svid: 1003, name: CHAMBER_PRESSURE, unit: Torr,  mean: 2.7,   sd: 0.01, slope: 0.0,    sampling_hz: 1.0, setpoint: { PURGE: 3.5, PUMP: 0.05 } }
+  - { svid: 1011, name: APC_POS,          unit: pct,   mean: 30.0,  sd: 0.3,  slope: 0.11,   sampling_hz: 0.5, setpoint: { PURGE: 100.0, PUMP: 100.0 } }
+  - { svid: 9701, name: SPOES_N367,       unit: count, mean: 80.0,  sd: 0.8,  slope: 0.0,    sampling_hz: 0.5, setpoint: { STABILIZE: 20.0, PURGE: 20.0, PUMP: 20.0 } }
+  - { svid: 2001, name: NH3_FLOW,         unit: sccm,  mean: 80.0,  sd: 0.3,  slope: 0.0,    sampling_hz: 0.5, setpoint: { PURGE: 0.0, PUMP: 0.0 } }
+  - { svid: 2002, name: SIH4_FLOW,        unit: sccm,  mean: 50.0,  sd: 0.2,  slope: 0.0,    sampling_hz: 0.5, setpoint: { PURGE: 0.0, PUMP: 0.0 } }
+
+# 장비 8대(PECVD). 경로 = 장비 PC(EQP) → 통신(LINK-0n) → 수집기(COL-01: 1~4호기, COL-02: 5~8호기) → Bronze(적재 시각)
+# clock_skew_ms: 설비 시계 − 수집기 시계 [가정값](판정은 수신 시각으로 해야 하는 이유)
+# initial_wafers_since_clean: 시작 때 챔버 상태 — 장비마다 Lot 안 위치가 달라 세정 시점이 겹치지 않게 [가정값]
+equipment:
+  - { id: EQP-01, link_id: LINK-01, collector_id: COL-01, clock_skew_ms: 2000,  initial_wafers_since_clean: 0 }
+  - { id: EQP-02, link_id: LINK-02, collector_id: COL-01, clock_skew_ms: -800,  initial_wafers_since_clean: 3 }
+  - { id: EQP-03, link_id: LINK-03, collector_id: COL-01, clock_skew_ms: 500,   initial_wafers_since_clean: 6 }
+  - { id: EQP-04, link_id: LINK-04, collector_id: COL-01, clock_skew_ms: 0,     initial_wafers_since_clean: 9 }
+  - { id: EQP-05, link_id: LINK-05, collector_id: COL-02, clock_skew_ms: 1200,  initial_wafers_since_clean: 12 }
+  - { id: EQP-06, link_id: LINK-06, collector_id: COL-02, clock_skew_ms: -300,  initial_wafers_since_clean: 15 }
+  - { id: EQP-07, link_id: LINK-07, collector_id: COL-02, clock_skew_ms: -1500, initial_wafers_since_clean: 18 }
+  - { id: EQP-08, link_id: LINK-08, collector_id: COL-02, clock_skew_ms: 300,   initial_wafers_since_clean: 21 }

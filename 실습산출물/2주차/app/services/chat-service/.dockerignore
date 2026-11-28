@@ -1,0 +1,14 @@
+# 빌드 산출물·IDE·로컬 비밀은 이미지 컨텍스트에서 제외
+build/
+.gradle/
+out/
+bin/
+.idea/
+*.iml
+.vscode/
+.env
+.env.*
+*.log
+README.md
+Dockerfile
+.dockerignore

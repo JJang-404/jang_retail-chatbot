@@ -1,0 +1,84 @@
+# 트레이서 과적합 확인용 변형 — config/sample.yaml에서 이상 시각·구간·linktest 주기만 바꿈
+# 수치 표기: [근거] = 수업 자료에서 온 수치(출처는 FMC_데이터선정_조사.md §2), [가정값] = 모르는 값을 임의로 둔 것
+# 시각은 모두 시뮬레이션 시작 시각(sim_start_ts)부터의 초.
+
+seed: 42
+sim_start_ts: "2026-01-05T00:00:00.000Z"   # [가정값] 아무 날짜. 실제 일정과 무관
+collector_id: COL-01
+
+heartbeat_interval_s:          # 구간별 생존 신호 기대 주기
+  equipment_alive: 5           # [가정값]
+  linktest: 10                 # [가정값] secsgem 기본 linktest는 30초 — 샘플을 작게 하려고 줄임
+  collector_alive: 5           # [가정값]
+
+latency_ms:                    # [가정값] 정상 때 지연
+  send_buffer: [0, 30]         # 설비 안에서 발생 → 송신
+  link: [20, 120]              # 통신 구간 한 방향
+
+recipes:
+  RCP-SIN-A:                   # [가정값] 단계 이름·길이. 실제 레시피는 웨이퍼당 수십 단계(수업: 웨이퍼당 공정 59개)
+    steps:
+      - { step_id: STABILIZE, duration_s: 3 }
+      - { step_id: DEP, duration_s: 8 }
+      - { step_id: PURGE, duration_s: 2 }
+      - { step_id: PUMP, duration_s: 2 }
+
+sensors:                       # 두 설비가 같은 센서 구성을 쓴다
+  - svid: 1001
+    name: HF_VRMS
+    unit: V
+    setpoint: { default: 0.0, DEP: 250.0 }   # [가정값] 절대값 모름
+    noise_sd: 0.5                            # [가정값]
+    per_wafer_delta: { DEP: 0.33 }           # [근거] 수업 "층마다 HF Vrms +0.33 V"를 웨이퍼 순번마다로 옮긴 근사 [가정값]
+    min: 0.0
+  - svid: 1003
+    name: CHAMBER_PRESSURE
+    unit: Torr
+    setpoint: { default: 3.0, PURGE: 3.5, PUMP: 0.05 }   # [가정값]
+    noise_sd: 0.02                                      # [가정값]
+    min: 0.0
+  - svid: 1004
+    name: HTR_PV
+    unit: degC
+    setpoint: { default: 400.0 }             # [가정값]
+    noise_sd: 0.3                            # [가정값]
+  - svid: 1006
+    name: RF_REF_POWER
+    unit: W
+    setpoint: { default: 0.0, DEP: 5.0 }     # [가정값] 정상 반사파. 알람 기준 150 W는 [근거](수업 PLASMATE 인터락)
+    noise_sd: 0.5                            # [가정값]
+    min: 0.0
+  - svid: 9701
+    name: SPOES_CH1
+    unit: count
+    setpoint: { default: 0.0, DEP: 1200.0 }  # SVID 번호 [근거](수업: SP-OES 6채널 SVID 9701~9706), 값은 [가정값]
+    noise_sd: 15.0                           # [가정값]
+    min: 0.0
+
+equipment:                     # ID·구간 이름은 FMC_수집경로_예시.json과 맞춤
+  - id: EQP-03
+    chambers: [CH-A, CH-B]     # 웨이퍼 자리 홀수 → CH-A, 짝수 → CH-B
+    protocol: "SECS/GEM(HSMS) — 시뮬레이터"
+    link_id: LINK-03
+    sampling_ms: 1000          # [근거] 설비 로그 1초(수업 02-2·04차시)
+    clock_skew_ms: 2000        # [가정값] 설비 시계가 수집기보다 2초 빠름 — 판정에 수신 시각을 쓰는 이유
+    recipe_id: RCP-SIN-A
+    lots: 1
+    wafers_per_lot: 25         # [근거] Lot 25매
+    transfer_s: 3              # [가정값] 웨이퍼 사이 반송 — 이 동안 trace 없음(설비가 쉬어서 없음), heartbeat는 계속
+  - id: EQP-07
+    chambers: [CH-A]
+    protocol: "SECS/GEM(HSMS) — 시뮬레이터"   # 예시 JSON의 EQP-07은 File Drop 60초. 시뮬레이터 v0.1은 1 Hz HSMS만 만든다
+    link_id: LINK-07
+    sampling_ms: 1000
+    clock_skew_ms: -1500       # [가정값]
+    recipe_id: RCP-SIN-A
+    lots: 1
+    wafers_per_lot: 25
+    transfer_s: 3
+
+anomalies:
+  - { anomaly_id: A01, type: outage, equipment_id: EQP-03, hop_id: COL-01,  start_s: 73,  duration_s: 47 }
+  - { anomaly_id: A02, type: outage, equipment_id: EQP-03, hop_id: LINK-03, start_s: 251, duration_s: 71 }
+  - { anomaly_id: A03, type: outage, equipment_id: EQP-07, hop_id: EQP-07,  start_s: 97,  duration_s: 53 }
+  - { anomaly_id: A04, type: delay,  equipment_id: EQP-07, hop_id: LINK-07, start_s: 213, duration_s: 60, delay_s: 25 }

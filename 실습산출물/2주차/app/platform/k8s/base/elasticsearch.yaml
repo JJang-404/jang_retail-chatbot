@@ -1,0 +1,59 @@
+# FMC W1-P4-01 · Elasticsearch 9.5.6 + analysis-nori (커스텀 이미지), 단일 노드·로컬 보안 비활성
+# 출처(J-6): 리테일 실습산출물/1주차/app/platform/k8s/base/elasticsearch.yaml 복사 후 수정
+#   네임스페이스 data → fmc-store, 이미지 retail/… → fmc/elasticsearch-nori:9.5.6(app/platform/data/es/Dockerfile),
+#   limits.memory 1536Mi → 1280Mi(리테일 스택과 동시 기동 — Docker 9.7 GiB 여유 실측, W1-P4-01_검증.md). 힙 512m 는 같음.
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch
+  namespace: fmc-store
+  labels: {app: elasticsearch}
+spec:
+  selector: {app: elasticsearch}
+  ports:
+    - {name: http, port: 9200, targetPort: 9200}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: elasticsearch
+  namespace: fmc-store
+spec:
+  serviceName: elasticsearch
+  replicas: 1
+  selector:
+    matchLabels: {app: elasticsearch}
+  template:
+    metadata:
+      labels: {app: elasticsearch}
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000                  # ES 프로세스(uid 1000)가 PVC에 쓸 수 있게
+      containers:
+        - name: elasticsearch
+          image: fmc/elasticsearch-nori:9.5.6
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: discovery.type, value: single-node}
+            - {name: xpack.security.enabled, value: "false"}     # 로컬 실습 전용
+            - {name: xpack.ml.enabled, value: "false"}           # 메모리 절약
+            - {name: node.store.allow_mmap, value: "false"}      # vm.max_map_count 의존 제거
+            - {name: ES_JAVA_OPTS, value: "-Xms512m -Xmx512m"}   # 라이트 프로필 힙
+          ports:
+            - {containerPort: 9200, name: http}
+          readinessProbe:
+            httpGet: {path: "/_cluster/health?wait_for_status=yellow&timeout=2s", port: 9200}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 1Gi}
+            limits: {cpu: "2", memory: 1280Mi}
+          volumeMounts:
+            - {name: data, mountPath: /usr/share/elasticsearch/data}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 2Gi}}

@@ -7,3 +7,9 @@ data/raw_generate_run.log
 data/local/
 __pycache__/
 *.pyc
+# 각 서비스 venv(uv sync로 재생성), Airflow 로컬 검증 환경(재현 가능 — W2-P4-01)
+services/*/.venv/
+airflow/.venv/
+airflow/airflow_home/
+airflow/runs/
+*.egg-info/

@@ -309,3 +309,13 @@ class FmcData:
         rows = self.repo.alerts(rid, equipment_id, since, until, limit)
         # W1-P3-06: 값 이상 행(hop_id=VALUE)은 message JSON을 풀어 kind=value·value_anomaly(7항목)로 돌려준다
         return {"run_id": rid, "items": [decode_alert({**r, "at_ts": iso(r["at_ts"])}) for r in rows], "simulated": True}
+
+    # ---- 수집 로그(0.3.0, W1-P3-06 T) ----
+    def logs(self, equipment_id: str | None, source: str | None, level: str | None, q: str | None, limit: int,
+             run_id: str | None) -> dict:
+        rid = self.run_id(run_id)
+        if rid is None:
+            return {"items": [], "truncated": False, "simulated": True}
+        rows = self.repo.logs(rid, equipment_id, source, level, q or None, limit)  # limit+1행까지 — 넘치면 truncated
+        items = [{**r, "ts": iso(r["ts"])} for r in rows[:limit]]
+        return {"run_id": rid, "items": items, "truncated": len(rows) > limit, "simulated": True}

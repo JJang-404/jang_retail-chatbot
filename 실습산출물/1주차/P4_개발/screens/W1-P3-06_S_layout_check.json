@@ -16,7 +16,7 @@
       "perChar": 0,
       "doc": 0,
       "teal": 0,
-      "splits": 5,
+      "splits": 6,
       "ok": true
     },
     {
@@ -27,7 +27,7 @@
       "perChar": 0,
       "doc": 0,
       "teal": 0,
-      "splits": 5,
+      "splits": 6,
       "ok": true
     },
     {
@@ -38,7 +38,7 @@
       "perChar": 0,
       "doc": 0,
       "teal": 0,
-      "splits": 5,
+      "splits": 6,
       "ok": true
     },
     {
@@ -49,7 +49,7 @@
       "perChar": 0,
       "doc": 0,
       "teal": 0,
-      "splits": 5,
+      "splits": 6,
       "ok": true
     },
     {
@@ -60,7 +60,7 @@
       "perChar": 0,
       "doc": 0,
       "teal": 0,
-      "splits": 5,
+      "splits": 6,
       "ok": true
     },
     {
@@ -281,6 +281,61 @@
       "doc": 0,
       "teal": 0,
       "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/logs",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 2,
+      "ok": true
+    },
+    {
+      "route": "/logs",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 2,
+      "ok": true
+    },
+    {
+      "route": "/logs",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 2,
+      "ok": true
+    },
+    {
+      "route": "/logs",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 2,
+      "ok": true
+    },
+    {
+      "route": "/logs",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 2,
       "ok": true
     }
   ],
@@ -298,6 +353,16 @@
     {
       "route": "/monitor",
       "w": 380,
+      "id": "board-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 380,
       "id": "col-split-left",
       "lock": "ok",
       "a": "ok",
@@ -348,6 +413,16 @@
     {
       "route": "/monitor",
       "w": 453,
+      "id": "board-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
       "id": "col-split-left",
       "lock": "ok",
       "a": "ok",
@@ -398,6 +473,16 @@
     {
       "route": "/monitor",
       "w": 621,
+      "id": "board-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
       "id": "col-split-left",
       "lock": "ok",
       "a": "ok",
@@ -448,6 +533,16 @@
     {
       "route": "/monitor",
       "w": 900,
+      "id": "board-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
       "id": "col-split-left",
       "lock": "ok",
       "a": "ok",
@@ -498,6 +593,16 @@
     {
       "route": "/monitor",
       "w": 1440,
+      "id": "board-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
       "id": "col-split-left",
       "lock": "ok",
       "a": "ok",
@@ -929,6 +1034,106 @@
       "route": "/history",
       "w": 1440,
       "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 380,
+      "id": "logs-table-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 380,
+      "id": "logs-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 453,
+      "id": "logs-table-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 453,
+      "id": "logs-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 621,
+      "id": "logs-table-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 621,
+      "id": "logs-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 900,
+      "id": "logs-table-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 900,
+      "id": "logs-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 1440,
+      "id": "logs-table-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/logs",
+      "w": 1440,
+      "id": "logs-split",
       "lock": "ok",
       "a": "ok",
       "b": "ok",

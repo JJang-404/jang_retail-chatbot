@@ -1,0 +1,35 @@
+# 출처: 리테일 실습산출물/1주차/app/services/agent-orchestrator/pyproject.toml 복사 후 수정(J-6)
+#  - 이름·설명 FMC로, langchain(create_agent) 제거 — FMC 워커는 도구를 LLM에 묶지 않는다(근거는 코드가 먼저 가져옴)
+#  - 추가: sqlglot(SQL 검사기, ADR-204), psycopg(읽기 전용 실행, fmc-tracer와 같은 3.3.9)
+[project]
+name = "fmc-agent"
+version = "0.1.0"
+description = "W1-P4-04 FMC LangGraph 멀티에이전트 (F1 수집 진단 · F2 NL2SQL 조회 · F3 프로토콜 설명 · 검수)"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "langgraph==1.2.22",
+    "langchain-core==1.8.0",
+    "langchain-openai==1.8.0",
+    "fastapi==0.162.7",
+    "uvicorn==0.54.0",
+    "sse-starlette==3.7.0",
+    "httpx==0.28.1",
+    "pydantic==2.14.3",
+    "sqlglot==30.31.0",
+    "psycopg[binary]==3.3.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["app/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

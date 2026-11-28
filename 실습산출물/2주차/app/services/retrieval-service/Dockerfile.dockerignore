@@ -1,0 +1,10 @@
+# Dockerfile 전용 ignore 파일 — 빌드 컨텍스트(app/ 폴더) 기준 경로.
+# Docker 는 Dockerfile 과 같은 폴더의 <Dockerfile 이름>.dockerignore 를 컨텍스트 루트 .dockerignore 보다 우선 적용한다.
+# 확인: https://docs.docker.com/build/concepts/context/ (Filename and location)
+# 전부 제외한 뒤 이 이미지에 필요한 것만 다시 넣는다.
+*
+!data/seed/*.json
+!services/retrieval-service/pyproject.toml
+!services/retrieval-service/uv.lock
+!services/retrieval-service/retrieval_service/
+services/retrieval-service/retrieval_service/__pycache__/

@@ -4,7 +4,7 @@
  * - PECVD 8대(EQP-01~08), 15초마다 웨이퍼 1매, 시작할 때 과거 120매(≥ 60매) 이력. 기본은 전부 정상.
  * - 센서 11종·기준값·σ는 시제품 E(산출물/최종/FMC/시제품_E_모니터링/만든방법.md §2)와 같다(가정값).
  * - 웨이퍼 1매 = Step 3개(S1 안정화 12초 · S2 증착 36초 · S3 퍼지 12초) trace. 스파이크·결측을 일부 섞는다 → 전처리(§6)가 의미 있게.
- * - 주입(§3-2): 값 이상 A05~A08은 **주입 직전 5매부터** 적용(목업 시간 압축 — 실제는 주입 뒤 15초마다 1매씩 쌓임),
+ * - 주입(§3-2): 값 이상 A05~A08은 **주입 다음 웨이퍼부터** 서서히 적용(15초/매로 쌓임 — 알람은 3~5매째, 실제 서비스와 같은 모양),
  *   경로 장애는 **90초 전부터 조용함**(끊김 판정 75초를 바로 넘김), 지연은 40초 늦게 도착.
  * - 동시 다발(W1-P3-06 Q): 한 장비에 값 이상 여러 종류·경로 이상 여러 종류가 함께 걸린다(같은 종류 다시 주입 = 시작 시각만 새로).
  *   값 이상은 센서 계통(rf·gas·thermal·vacuum·oes)마다 따로 — fmc-data 0.3.0 Judgement.anomalies·EquipmentSummary.states 와 같은 모양.
@@ -21,6 +21,11 @@ import type {
   LiveAlert,
   LiveEquipment,
   LiveState,
+  LogLevel,
+  LogSource,
+  LogLine,
+  LogsQuery,
+  LogsResult,
   PathStatus,
   PreprocessConfig,
   SensorInfo,
@@ -74,18 +79,18 @@ export const DEFAULT_PREPROCESS: PreprocessConfig = {
 }
 
 /* ── 주입 종류별 영향(σ 단위) · 분류 · 권장 조치 ───────────────────── */
-const RAMP_N = 5
+const RAMP_N = 10 // 1매당 6/10 = 0.6σ — 1매째는 ±3σ 안, 알람은 3~6매째
 const ramp = (j: number) => Math.min(1, j / RAMP_N)
 /** 주입 건을 셀 수 있게 되는 판정 웨이퍼 수(fmc-data 와 같은 10매) */
 const COUNT_AFTER_N = 10
 interface KindDef { svid: number; classification: string; action: string; effect(svid: number, j: number): number }
 export const VALUE_KINDS: Record<'A05' | 'A06' | 'A07' | 'A08', KindDef> = {
-  // 챔버 상태 패턴(Vrms +1.25, Load +0.75, Tune −0.45, 히터 출력 +1.67, APC +0.5) × 1매당 0.6
+  // 챔버 상태 패턴(Vrms +1.25, Load +0.75, Tune −0.45, 히터 출력 +1.67, APC +0.5) × 1매당 0.4
   A05: {
     svid: 1010,
     classification: '챔버 상태(Sliding·드리프트)',
     action: '자동 재인증',
-    effect: (s, j) => 0.6 * j * ({ 1001: 1.25, 1012: 0.75, 1013: -0.45, 1010: 1.67, 1011: 0.5 } as Record<number, number>)[s]! || 0,
+    effect: (s, j) => 0.4 * j * ({ 1001: 1.25, 1012: 0.75, 1013: -0.45, 1010: 1.67, 1011: 0.5 } as Record<number, number>)[s]! || 0,
   },
   // A06~A08 은 한 번에 뛰지 않고 RAMP_N 매에 걸쳐 커진다(W1-P3-06 §R — 실제 장비처럼 서서히)
   A06: { svid: 9701, classification: 'OES 창 오염', action: '장비 정지 · 창 세정', effect: (s, j) => (s === 9701 ? -6 * ramp(j) : 0) },
@@ -135,12 +140,72 @@ function gaussIn(lim: number, ...xs: (number | string)[]): number {
 
 /* ── 상태 ────────────────────────────────────────────────── */
 interface Wafer { idx: number; ts: number }
-interface Anomaly { kind: keyof typeof VALUE_KINDS; from: number; to: number | null; since: number }
+interface Anomaly { kind: keyof typeof VALUE_KINDS; from: number; to: number | null; since: number; alertId?: number }
 interface PathFault { kind: 'path:LINK' | 'path:PC' | 'path:COL' | 'path:delay'; since: number; silentFrom: number }
 interface EqSim { id: string; n: number; wafers: Wafer[]; anomalies: Anomaly[]; faults: PathFault[] }
 /** 값 이상 계통 1개(목업 판정 흉내): 대표 센서 = 이탈 센서 중 |z| 최대, 원인 = 그 센서에 영향이 가장 큰 주입 */
 interface GroupHit { group: keyof typeof SENSOR_GROUPS; anomaly: Anomaly; svid: number; z: number; sensors: { svid: number; value: number; expected: number; z: number }[] }
 const isDownKind = (k: PathFault['kind']) => k !== 'path:delay'
+
+/**
+ * 오늘 지난 상태 전이 이력 씨앗(W1-P3-06 T 1) — **장비마다 시각·건수·종류가 다르다**.
+ * 사용자 지적 "장비를 클릭하는데 이력이 왜 동일한가": 지난 목업은 씨앗이 EQP-06 2건뿐이라
+ * 장비 선택 상자에 '전체·EQP-06'만 나왔다. 8대 모두에 서로 다른 이력을 둔다(EQP-07은 일부러 비움 — '기록 없음' 표시 확인용).
+ * ago_min = 지금부터 몇 분 전 시작 · dur_s = 몇 초 뒤 회복. 시각이 지금 기준이라 언제 열어도 '오늘'이고, 씨앗이 고정이라 같은 데이터가 나온다.
+ */
+interface SeedEpisode {
+  ago_min: number
+  dur_s: number
+  kind: 'comm' | 'delayed' | 'value' | 'requal'
+  hop?: 'LINK' | 'PC' | 'COL'
+  what: string
+  owner: string
+  action: string
+}
+export const HISTORY_SEED: Record<string, SeedEpisode[]> = {
+  'EQP-01': [
+    { ago_min: 268, dur_s: 150, kind: 'delayed', hop: 'LINK', what: '스위치 포트 혼잡', owner: '네트워크 담당', action: '스위치 포트 확인' },
+  ],
+  'EQP-02': [
+    { ago_min: 331, dur_s: 95, kind: 'delayed', hop: 'LINK', what: '스위치 포트 혼잡', owner: '네트워크 담당', action: '스위치 포트 확인' },
+    { ago_min: 274, dur_s: 420, kind: 'comm', hop: 'PC', what: '장비 PC 재부팅', owner: '설비 담당', action: '장비 PC 상태 확인' },
+    { ago_min: 188, dur_s: 300, kind: 'value', what: 'MFC 이상(NH3)', owner: '설비 엔지니어', action: '장비 정지 · MFC 점검' },
+    { ago_min: 177, dur_s: 240, kind: 'requal', what: '자동 재인증(더미 2매)', owner: '설비 엔지니어', action: '승인 대기' },
+    { ago_min: 62, dur_s: 85, kind: 'delayed', hop: 'LINK', what: '스위치 포트 혼잡', owner: '네트워크 담당', action: '스위치 포트 확인' },
+  ],
+  'EQP-03': [
+    { ago_min: 352, dur_s: 210, kind: 'comm', hop: 'LINK', what: '광 모듈 교체', owner: '네트워크 담당', action: 'LINK 구간 확인' },
+    { ago_min: 143, dur_s: 660, kind: 'value', what: 'OES 창 오염', owner: '설비 엔지니어', action: '장비 정지 · 창 세정' },
+    { ago_min: 46, dur_s: 120, kind: 'delayed', hop: 'COL', what: '수집기 적재 지연', owner: '수집 담당', action: '수집기 상태 확인' },
+  ],
+  'EQP-04': [
+    { ago_min: 205, dur_s: 540, kind: 'value', what: '온도 제어 이상', owner: '설비 엔지니어', action: '장비 정지 · 히터 점검' },
+    { ago_min: 94, dur_s: 165, kind: 'comm', hop: 'LINK', what: '케이블 접촉 불량', owner: '네트워크 담당', action: 'LINK 구간 확인' },
+  ],
+  'EQP-05': [
+    { ago_min: 298, dur_s: 75, kind: 'delayed', hop: 'PC', what: '장비 PC 부하', owner: '설비 담당', action: '장비 PC 상태 확인' },
+    { ago_min: 231, dur_s: 915, kind: 'value', what: '챔버 상태(Sliding·드리프트)', owner: '설비 엔지니어', action: '자동 재인증' },
+    { ago_min: 215, dur_s: 300, kind: 'requal', what: '자동 재인증(더미 2매)', owner: '설비 엔지니어', action: '승인 대기' },
+    { ago_min: 28, dur_s: 110, kind: 'delayed', hop: 'LINK', what: '스위치 포트 혼잡', owner: '네트워크 담당', action: '스위치 포트 확인' },
+  ],
+  'EQP-06': [
+    { ago_min: 384, dur_s: 95, kind: 'delayed', hop: 'LINK', what: '스위치 포트 혼잡', owner: '네트워크 담당', action: '스위치 포트 확인' },
+    { ago_min: 119, dur_s: 255, kind: 'comm', hop: 'COL', what: '수집기 재기동', owner: '수집 담당', action: '수집기 상태 확인' },
+  ],
+  // EQP-07: 오늘 이력 없음 — 장비 선택 상자에는 나오고, 고르면 '기록 없음'
+  'EQP-08': [
+    { ago_min: 317, dur_s: 480, kind: 'value', what: 'MFC 이상(NH3)', owner: '설비 엔지니어', action: '장비 정지 · MFC 점검' },
+    { ago_min: 161, dur_s: 135, kind: 'comm', hop: 'PC', what: '장비 PC 재부팅', owner: '설비 담당', action: '장비 PC 상태 확인' },
+    { ago_min: 73, dur_s: 190, kind: 'delayed', hop: 'COL', what: '수집기 적재 지연', owner: '수집 담당', action: '수집기 상태 확인' },
+  ],
+}
+
+/** 로그 화면(SCR-06) 생성 범위 — 장비마다 최근 trace 25매 · heartbeat 15회(60초 간격) */
+const LOG_TRACE_N = 25
+const LOG_HB_N = 15
+const LOG_HB_PERIOD_S = 60
+/** 같은 시각일 때 줄 차례 */
+const SOURCE_RANK: Record<LogSource, number> = { alert: 0, heartbeat: 1, trace: 2 }
 
 /** 목업 추세 점은 늘 값이 있다(실제는 진행 중 웨이퍼 null — 화면 어댑터 shape.ts 가 처리) */
 export type SimTrendPoint = TrendPoint & { value: number }
@@ -166,12 +231,54 @@ export class MockFmc {
       const wafers = Array.from({ length: HISTORY }, (_, k) => ({ idx: k, ts: last - (HISTORY - 1 - k) * WAFER_PERIOD_S * 1000 }))
       return { id, n: i + 1, wafers, anomalies: [], faults: [] }
     })
-    // 오늘 이른 시각의 지난 이력 2건(복구됨) — 정상 화면에서도 '오늘 알람'이 비지 않게
-    const d = new Date(t)
-    const at = (h: number, m: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 5).getTime()
-    const early = Math.min(at(7, 12), t - 3_600_000)
-    this.pushAlert({ at: early, equipment_id: 'EQP-06', hop_id: 'LINK-06', kind: 'path', from_state: 'ok', to_state: 'delayed', message: 'LINK-06 38초 조용함(기대 15초 × 2.5) → 지연', owner: '네트워크 담당', action: '스위치 포트 확인' })
-    this.pushAlert({ at: early + 95_000, equipment_id: 'EQP-06', hop_id: 'LINK-06', kind: 'path', from_state: 'delayed', to_state: 'ok', message: 'LINK-06 수신 회복(경과 3초)', owner: '네트워크 담당', action: '—' })
+    this.seedHistory(t)
+  }
+
+  /**
+   * 지난 상태 전이 이력(HISTORY_SEED) — 장비마다 다른 시각·건수·종류. 1건 = 시작 전이 + 회복 전이 2행.
+   * 시각 순으로 넣어 alert_id 가 시간 순이 되게 한다(이력 화면 상세 '같은 구간 흐름'이 자연스럽게).
+   */
+  private seedHistory(t: number) {
+    const rows: ({ at: number } & Omit<LiveAlert, 'alert_id' | 'at_ts'>)[] = []
+    for (const [eqId, episodes] of Object.entries(HISTORY_SEED)) {
+      const n = Number(eqId.slice(-2))
+      for (const ep of episodes) {
+        const start = t - ep.ago_min * 60_000
+        const hop = ep.hop === 'PC' ? eqId : ep.hop === 'COL' ? 'COL-01' : ep.hop ? `LINK-${pad2(n)}` : null
+        if (ep.kind === 'comm' || ep.kind === 'delayed') {
+          const down = ep.kind === 'comm'
+          const gap = down ? 90 : 38
+          rows.push({
+            at: start, equipment_id: eqId, hop_id: hop, kind: 'path', from_state: 'ok', to_state: down ? 'down' : 'delayed',
+            message: `${hop} ${gap}초 조용함(기대 15초 × ${(gap / 15).toFixed(1)}) → ${down ? '끊김' : '지연'} · ${ep.what}`,
+            owner: ep.owner, action: ep.action,
+          })
+          rows.push({
+            at: start + ep.dur_s * 1000, equipment_id: eqId, hop_id: hop, kind: 'path', from_state: down ? 'down' : 'delayed', to_state: 'ok',
+            message: `${hop} 수신 회복(멈춘 시간 ${ep.dur_s}초)`, owner: ep.owner, action: '—',
+          })
+        } else if (ep.kind === 'value') {
+          rows.push({
+            at: start, equipment_id: eqId, hop_id: null, kind: 'value', from_state: 'normal', to_state: 'anomaly',
+            message: `${ep.what} 의심 · 판정 규칙 3매 연속 ±3σ 밖`, owner: ep.owner, action: ep.action,
+          })
+          rows.push({
+            at: start + ep.dur_s * 1000, equipment_id: eqId, hop_id: null, kind: 'value', from_state: 'anomaly', to_state: 'normal',
+            message: `${ep.what} 해소 · 2매 연속 띠 안으로 복귀`, owner: ep.owner, action: '—',
+          })
+        } else {
+          rows.push({
+            at: start, equipment_id: eqId, hop_id: null, kind: 'requal', from_state: 'anomaly', to_state: 'requal',
+            message: `${ep.what} 시작 · 더미 투입·시즈닝`, owner: ep.owner, action: ep.action,
+          })
+          rows.push({
+            at: start + ep.dur_s * 1000, equipment_id: eqId, hop_id: null, kind: 'requal', from_state: 'requal', to_state: 'normal',
+            message: `${ep.what} 통과 · 재개는 사람 승인`, owner: ep.owner, action: '—',
+          })
+        }
+      }
+    }
+    for (const r of rows.sort((a, b) => a.at - b.at)) this.pushAlert(r)
   }
 
   /** 끊김 주입(LINK·PC·COL)이 하나라도 있으면 데이터가 멈춘다 */
@@ -654,18 +761,102 @@ export class MockFmc {
     }
   }
 
+  /** 값 이상 알람은 판정에 처음 걸린 때 낸다(주입 즉시 X) — 한 건당 한 번 */
+  private raiseValueAlerts() {
+    for (const e of this.eqs) {
+      for (const a of e.anomalies) {
+        if (a.to !== null || a.alertId) continue
+        const hit = this.groupHits(e).find((h) => h.anomaly === a)
+        if (!hit) continue
+        const va = this.valueAlarm(e, hit)
+        this.pushAlert({ at: this.now(), equipment_id: e.id, hop_id: null, kind: 'value', from_state: 'normal', to_state: 'anomaly', message: `${va.classification} 의심 · ${va.sensor_name} ${va.value.toFixed(2)} ${va.unit}(기대 ${va.expected.toFixed(2)})`, owner: '설비 엔지니어', action: va.recommended_action, value_alarm: va })
+        a.alertId = this.alertSeq
+      }
+    }
+  }
+
   alertsList(): LiveAlert[] {
     this.advance()
+    this.raiseValueAlerts()
     // 진행 중 값 이상 알람은 7항목을 지금 값으로 다시 채운다
     for (const al of this.alerts) {
       if (al.kind !== 'value' || !al.value_alarm) continue
       const e = this.eq(al.equipment_id)
-      const a = e.anomalies.find((x) => x.to === null && x.since === Date.parse(al.at_ts))
+      const a = e.anomalies.find((x) => x.to === null && x.alertId === al.alert_id)
       if (!a) continue
       const hit = this.groupHits(e).find((h) => h.anomaly === a)
       al.value_alarm = this.valueAlarm(e, hit ?? a)
     }
     return [...this.alerts].sort((a, b) => b.at_ts.localeCompare(a.at_ts))
+  }
+
+  /**
+   * 수집 로그(GET /api/fmc/logs, 계약 0.3.0 — W1-P3-06 T 2) — trace·heartbeat·alert 를 시간 역순 한 줄로 합친다.
+   * 한 번에 limit 줄까지(기본 200, 계약 상한 300). 더 있으면 truncated=true → 화면이 "최근 300줄만" 안내.
+   * 끊긴 장비는 heartbeat 가 멈춘 시각 뒤로 줄이 없다(로그에 빈 구간이 보이게).
+   */
+  logs(q: LogsQuery = {}): LogsResult {
+    this.advance()
+    this.raiseValueAlerts()
+    const limit = Math.min(300, Math.max(1, Math.round(q.limit ?? 200)))
+    const t = this.now()
+    const lines: LogLine[] = []
+    const stepIds = STEPS.map((s) => s.step_id)
+    const samples = SENSORS.reduce((a, s) => a + Math.round(WAFER_LEN_S * s.hz), 0)
+    for (const e of this.eqs) {
+      if (q.equipment_id && q.equipment_id !== e.id) continue
+      const lagS = this.lagOf(e) / 1000
+      const link = `LINK-${pad2(e.n)}`
+      for (const w of this.visible(e).slice(-LOG_TRACE_N)) {
+        const lbl = this.waferLabel(e, w.idx)
+        lines.push({
+          ts: fmtTs(w.ts + lagS * 1000),
+          source: 'trace',
+          level: lagS ? 'warn' : 'info',
+          equipment_id: e.id,
+          hop_id: link,
+          wafer_id: lbl.wafer_id,
+          text: `${lbl.wafer_id} 수집 완료 · Step ${stepIds.join('·')} · 센서 ${SENSORS.length}종 · 샘플 ${samples}개${lagS ? ` · ${lagS}초 늦게 도착` : ''}`,
+          detail: { lot_id: lbl.lot_id, wafer_id: lbl.wafer_id, svid_count: SENSORS.length, samples, step_ids: stepIds, recipe_id: 'RCP-SIN-A', spool_delay_s: lagS },
+        })
+      }
+      const down = e.faults.filter((f) => isDownKind(f.kind))
+      const stop = down.length ? Math.min(...down.map((f) => f.silentFrom)) : t
+      for (let k = 0; k < LOG_HB_N; k++) {
+        const ts = stop - k * LOG_HB_PERIOD_S * 1000
+        if (ts > t) continue
+        lines.push({
+          ts: fmtTs(ts),
+          source: 'heartbeat',
+          level: lagS ? 'warn' : 'info',
+          equipment_id: e.id,
+          hop_id: link,
+          wafer_id: null,
+          text: `${e.id} 구간 3개 heartbeat 수신(장비 PC · ${link} · COL-01)${lagS ? ` · 도착 ${lagS}초 늦음` : ''}`,
+          detail: { hops: [e.id, link, 'COL-01'], period_s: LOG_HB_PERIOD_S, latency_s: lagS },
+        })
+      }
+    }
+    for (const a of this.alerts) {
+      if (q.equipment_id && q.equipment_id !== a.equipment_id) continue
+      lines.push({
+        ts: a.at_ts,
+        source: 'alert',
+        level: alertLevel(a.to_state),
+        equipment_id: a.equipment_id,
+        hop_id: a.hop_id,
+        wafer_id: null,
+        text: `상태 전이 ${a.from_state} → ${a.to_state} · ${a.message}`,
+        detail: { alert_id: a.alert_id, kind: a.kind, from_state: a.from_state, to_state: a.to_state, owner: a.owner ?? '—', action: a.action ?? '—' },
+      })
+    }
+    const needle = (q.q ?? '').trim().toLowerCase()
+    const all = lines
+      .filter((l) => (!q.source || l.source === q.source) && (!q.level || l.level === q.level))
+      .filter((l) => !needle || `${l.text} ${l.equipment_id} ${l.hop_id ?? ''}`.toLowerCase().includes(needle))
+      // 같은 시각이면 상태 전이(alert)를 먼저 — 평소 수집 줄에 묻히지 않게
+      .sort((a, b) => b.ts.localeCompare(a.ts) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || a.equipment_id.localeCompare(b.equipment_id))
+    return { items: all.slice(0, limit), truncated: all.length > limit, simulated: true }
   }
 
   getPreprocess(): PreprocessConfig {
@@ -703,10 +894,11 @@ export class MockFmc {
       const silentFrom = k === 'path:delay' ? t - 40_000 : t - 90_000
       e.faults.push({ kind: k, since: t, silentFrom })
       if (isDownKind(k) && !wasDown) {
+        const preLast = e.wafers.at(-1)!.idx
         e.wafers = e.wafers.filter((w) => w.ts <= silentFrom)
         // 끊기기 전에 시작된 값 이상은 남긴다 — 시작 웨이퍼가 잘려 나갔으면 남은 마지막 5매부터(목업 시간 압축)
         const lastIdx = e.wafers.at(-1)!.idx
-        for (const a of e.anomalies) if (a.to === null && a.from > lastIdx) a.from = Math.max(0, lastIdx - 4)
+        for (const a of e.anomalies) if (a.to === null && a.from > lastIdx && a.from <= preLast) a.from = Math.max(0, lastIdx - 4)
         this.dropCache(eqId)
       }
       const hop = this.hopOf(e, k)
@@ -719,13 +911,10 @@ export class MockFmc {
         same.since = t
         return this.demoState()
       }
-      const vis = this.visible(e)
-      const from = vis.at(-5)!.idx // 목업 시간 압축: 직전 5매부터
-      const a: Anomaly = { kind: kind as Anomaly['kind'], from, to: null, since: t }
-      e.anomalies.push(a)
+      // 다음 웨이퍼부터 적용 — 이미 만들어진 웨이퍼는 건드리지 않는다(W1-P3-06 §R). 알람은 이상이 쌓여 판정에 걸릴 때(alertsList) 낸다
+      const from = e.wafers.at(-1)!.idx + 1
+      e.anomalies.push({ kind: kind as Anomaly['kind'], from, to: null, since: t })
       this.dropCache(eqId)
-      const va = this.valueAlarm(e, a)
-      this.pushAlert({ at: t, equipment_id: eqId, hop_id: null, kind: 'value', from_state: 'normal', to_state: 'anomaly', message: `${va.classification} 의심 · ${va.sensor_name} ${va.value.toFixed(2)} ${va.unit}(기대 ${va.expected.toFixed(2)})`, owner: '설비 엔지니어', action: va.recommended_action, value_alarm: va })
     }
     return this.demoState()
   }
@@ -767,6 +956,13 @@ export class MockFmc {
     const { at, ...rest } = a
     this.alerts.push({ alert_id: ++this.alertSeq, at_ts: fmtTs(at), ...rest })
   }
+}
+
+/** 상태 전이 → 로그 심각도(계약 0.3.0): alarm = 끊김·값 이상 · warn = 지연·재인증 · 그 밖 info */
+export function alertLevel(toState: string): LogLevel {
+  if (toState === 'down' || toState === 'anomaly' || toState === 'alarm') return 'alarm'
+  if (toState === 'delayed' || toState === 'requal') return 'warn'
+  return 'info'
 }
 
 export function kstClock(ms: number): string {

@@ -11,10 +11,10 @@
  * 응답 정규화는 ../shape.ts(목업과 공통): 목록 {items} 풀기, 추세 점별 띠, KPI null — fmc-data 0.2.0 실측(W1-P3-06 E).
  */
 import type {
-  DemoState, EquipmentSnapshot, InjectKind, LineSummary, PathStatus, PreprocessConfig, RawPathStatus,
+  DemoState, EquipmentSnapshot, InjectKind, LineSummary, LogsQuery, PathStatus, PreprocessConfig, RawPathStatus,
   SqlOutcome, SqlRejected, SqlResult, Trace, Trend,
 } from '../types'
-import { normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normSensors, normSnapshot, normTrace, normTrend, normTttm } from '../shape'
+import { normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normLogs, normSensors, normSnapshot, normTrace, normTrend, normTttm } from '../shape'
 import { toPathStatus } from './adapt'
 import { getJson, query, sendJson } from './http'
 
@@ -36,6 +36,11 @@ export const realLive = {
   snapshot: async (id: string): Promise<EquipmentSnapshot> => ({ ...normSnapshot(await getJson<unknown>(`${F}/equipment/${enc(id)}/snapshot`)), source: 'snapshot' as const }),
   tttm: async (svid: number) => normTttm(await getJson<unknown>(`${F}/tttm${query({ svid })}`)),
   alerts: async () => normAlerts(await getJson<unknown>(`${F}/alerts${query({ limit: 50 })}`)),
+  /** 수집 로그(계약 0.3.0 listLogs). 아직 없는 서버면 ApiError → 화면이 "로그 조회 실패"를 보이고 나머지는 그대로 쓴다 */
+  logs: async (q: LogsQuery = {}) => {
+    const limit = Math.min(300, Math.max(1, Math.round(q.limit ?? 200)))
+    return normLogs(await getJson<unknown>(`${F}/logs${query({ limit, equipment_id: q.equipment_id, source: q.source, level: q.level, q: q.q })}`), limit)
+  },
   judgement: async (id: string) => normJudgement(await getJson<unknown>(`${F}/equipment/${enc(id)}/judgement`)),
   getPreprocess: () => getJson<PreprocessConfig>(`${F}/preprocess/config`),
   putPreprocess: async (c: PreprocessConfig) => {

@@ -24,9 +24,11 @@ from datetime import timedelta
 from . import db
 from .replay import SimRun, parse_ts
 
+# 유일성 제약이 (run_id, collect_id)라서 중복 검사도 그 실행 안에서만 센다.
+# 2026-11-28: run_id로 좁히지 않아 공유 DB에 실행이 여러 개 섞이면 멀쩡한데도 중복으로 세어 FAIL이 났다.
 DUP_SQL = {
-    "trace": "SELECT count(*) FROM (SELECT collect_id FROM bronze.trace GROUP BY 1 HAVING count(*) > 1) t",
-    "heartbeat": "SELECT count(*) FROM (SELECT collect_id FROM bronze.heartbeat GROUP BY 1 HAVING count(*) > 1) t",
+    "trace": "SELECT count(*) FROM (SELECT collect_id FROM bronze.trace WHERE run_id = %s GROUP BY 1 HAVING count(*) > 1) t",
+    "heartbeat": "SELECT count(*) FROM (SELECT collect_id FROM bronze.heartbeat WHERE run_id = %s GROUP BY 1 HAVING count(*) > 1) t",
 }
 
 
@@ -71,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                 counts[t] = cur.fetchone()[0]
             dups = {}
             for t, sql in DUP_SQL.items():
-                cur.execute(sql)
+                cur.execute(sql, (a.run_id,))
                 dups[t] = cur.fetchone()[0]
     ok = all(x["inserted"] == 0 for x in passes[1:]) and not any(dups.values()) and counts["trace"] > 0
     summary = {"run_id": a.run_id, "passes": passes, "bronze_rows": counts,

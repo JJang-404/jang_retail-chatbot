@@ -10,10 +10,10 @@ import { streamChatReal } from './real/chatReal'
 import { realLive } from './real/fmcReal'
 import { MockFmc } from './sim/sim'
 import { exampleList, runMockSql } from './sim/sql'
-import { normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normSensors, normSnapshot, normTrace, normTrend, normTttm } from './shape'
+import { normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normLogs, normSensors, normSnapshot, normTrace, normTrend, normTttm } from './shape'
 import type {
-  DemoState, EquipmentSnapshot, InjectKind, LineSummary, LiveAlert, LiveEquipment, PathStatus, PreprocessConfig, SensorInfo, SqlExample, SqlOutcome,
-  StreamEvent, Trace, Trend, TttmRow, ValueAlarm,
+  DemoState, EquipmentSnapshot, InjectKind, LineSummary, LiveAlert, LiveEquipment, LogsQuery, LogsResult, PathStatus, PreprocessConfig, SensorInfo,
+  SqlExample, SqlOutcome, StreamEvent, Trace, Trend, TttmRow, ValueAlarm,
 } from './types'
 
 export const apiMode: 'mock' | 'real' = USE_MOCK ? 'mock' : 'real'
@@ -36,6 +36,8 @@ export interface FmcApi {
   trace(id: string, waferId: string, svid: number, mode: Mode): Promise<Trace>
   tttm(svid: number): Promise<TttmRow[]>
   alerts(): Promise<LiveAlert[]>
+  /** 수집 로그(SCR-06, GET /fmc/logs 0.3.0) — trace·heartbeat·alert 를 시간 역순으로 합친 줄, 최대 300 */
+  logs(q?: LogsQuery): Promise<LogsResult>
   /** 값 이상 계통 전부(GET /equipment/{id}/judgement anomalies[], 0.3.0). 이상 없으면 빈 배열 */
   judgement(id: string): Promise<ValueAlarm[]>
   getPreprocess(): Promise<PreprocessConfig>
@@ -75,6 +77,7 @@ const mockApi: FmcApi = {
   trace: (id, waferId, svid, mode) => wrap(() => mockSim.trace(id, waferId, svid, mode)).then(normTrace),
   tttm: (svid) => wrap(() => envelope(mockSim.tttm(svid), { svid })).then(normTttm),
   alerts: () => wrap(() => envelope(mockSim.alertsList())).then(normAlerts),
+  logs: (q = {}) => wrap(() => mockSim.logs(q)).then((b) => normLogs(b, q.limit ?? 200)),
   judgement: (id) => wrap(() => mockSim.judgement(id)).then(normJudgement),
   getPreprocess: () => wrap(() => mockSim.getPreprocess()),
   putPreprocess: (c) => wrap(() => mockSim.putPreprocess(c)),

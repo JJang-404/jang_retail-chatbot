@@ -47,6 +47,8 @@ class Repo(Protocol):
     def alerts(self, run_id: str, equipment_id: str | None, since: datetime | None, until: datetime | None,
                limit: int) -> list[dict]: ...
     def insert_alerts(self, run_id: str, rows: list[dict]) -> None: ...
+    def logs(self, run_id: str, equipment_id: str | None, source: str | None, level: str | None, q: str | None,
+             limit: int) -> list[dict]: ...
     # ---- W1-P3-06 모니터링 재설계 ----
     def latest_trace(self, run_id: str, as_of: datetime, start: datetime) -> dict[str, dict]: ...
     def wafers(self, run_id: str, equipment_id: str, svid: int, rx_from: datetime, rx_to: datetime, n: int,
@@ -67,8 +69,32 @@ class Repo(Protocol):
     def latest_samples(self, run_id: str, equipment_id: str, rx_from: datetime, as_of: datetime) -> list[tuple]: ...
 
 
+# ---- 수집 로그(계약 0.3.0 GET /logs, W1-P3-06 T) ----
+LOG_SOURCES = ("trace", "heartbeat", "alert")
+LOG_LEVELS = ("info", "warn", "alarm")
+# 같은 시각이면 알람 > 생존 신호 > 센서 순(알람이 위로 보이게)
+_LOG_RANK = {"alert": 0, "heartbeat": 1, "trace": 2}
+
+
+def merge_logs(parts: list[list[dict]], limit: int) -> list[dict]:
+    """소스별로 이미 (시각 역순·필터·LIMIT)이 끝난 행들을 합쳐 시각 역순 상위 limit+1행까지(+1 = 더 있는가 판별용)."""
+    rows = [r for p in parts for r in p]
+    rows.sort(key=lambda r: (r["ts"], -_LOG_RANK[r["source"]]), reverse=True)
+    return rows[:limit + 1]
+
+
 def hop_kind_of(hb_kind: str, record_kind: str | None) -> str:
     return record_kind or HB_KIND_TO_HOP_KIND.get(hb_kind, "equipment")
+
+
+def _unescape(t):
+    """JSON 문자열 이스케이프(\\" 등)를 되돌린다. 실패하면 그대로."""
+    if isinstance(t, str) and "\\" in t:
+        try:
+            return json.loads('"' + t + '"')
+        except ValueError:
+            return t
+    return t
 
 
 class PgRepo:
@@ -347,6 +373,68 @@ class PgRepo:
                            WHERE {' AND '.join(cond)} ORDER BY at_ts DESC, alert_id DESC LIMIT %s""", tuple(args))
         keys = ("alert_id", "equipment_id", "hop_id", "from_state", "to_state", "at_ts", "message")
         return [dict(zip(keys, r)) for r in rows]
+
+    # ---- 수집 로그 ----
+    # 한 줄 문장(text)·심각도는 SQL에서 만든다 — 글자 검색(q)과 level 거르기를 DB에서(LIMIT 전에) 하려면 DB가 값을 알아야 한다.
+    # 소스마다 색인 순서대로 최신 limit+1행만 읽고, 파이썬은 그 ≤3×(limit+1)행을 합치기만 한다.
+    #   trace     — trace_run_recv(run_id, received_ts) 역방향(설비 지정 시 trace_eq_recv(equipment_id, received_ts))
+    #   heartbeat — hb_run_eq_hop_recv(설비 지정 시) · 전체는 소규모 테이블(수신 시각 정렬)
+    #   alert     — alert_run_at(run_id, at_ts)
+    # 확인(R-4): strpos·lower·jsonb_build_object·jsonb_strip_nulls·substring(… from 정규식) — PostgreSQL 문서 9.4·9.16·9.7.3.
+    _TRACE_SPOOLED = "(record->>'spooled') = 'true'"
+    _TRACE_TEXT = ("equipment_id || ' · 웨이퍼 ' || coalesce(record->>'wafer_id', '-') || ' · ' || "
+                   "coalesce(record->>'sensor_name', 'SVID') || '(' || svid::text || ') ' || coalesce(value::text, '값 없음') || "
+                   "coalesce(' ' || (record->>'unit'), '') || ' 수집' || coalesce(' · 스텝 ' || (record->>'step_id'), '') || "
+                   f"CASE WHEN {_TRACE_SPOOLED} THEN ' · 스풀 재전송' || coalesce(' (' || (record->>'spool_delay_s') || '초 늦게 도착)', '') "
+                   "ELSE '' END")
+    _HB_TEXT = ("equipment_id || ' · ' || hop_id || ' 구간 ' || CASE hb_kind WHEN 'equipment_alive' THEN '설비 생존 신호' "
+                "WHEN 'linktest' THEN '링크 테스트' WHEN 'collector_alive' THEN '수집기 생존 신호' ELSE hb_kind END || "
+                "' 수신(기대 주기 ' || expected_interval_s::text || '초)'")
+    _ALERT_LEVEL = "CASE WHEN to_state IN ('down', 'anomaly') THEN 'alarm' WHEN to_state = 'delayed' THEN 'warn' ELSE 'info' END"
+    # 값 이상 행(hop_id=VALUE)의 message는 JSON — 사람 문장(text)만 꺼낸다(JSON 캐스트는 깨진 행 하나에 전체가 실패하므로 정규식)
+    _ALERT_TEXT = ("CASE WHEN hop_id = 'VALUE' AND left(message, 1) = '{' THEN "
+                   "coalesce(substring(message from '\"text\": \"((?:[^\"\\\\]|\\\\.)*)\"'), message) ELSE message END")
+
+    def logs(self, run_id, equipment_id, source, level, q, limit) -> list[dict]:
+        n = limit + 1
+        parts: list[list[dict]] = []
+
+        def run(sql_text, level_expr, cols, order, src):
+            cond, a = ["run_id = %s"], [run_id]
+            if equipment_id:
+                cond.append("equipment_id = %s")
+                a.append(equipment_id)
+            if level:
+                cond.append(f"{level_expr} = %s")
+                a.append(level)
+            if q:
+                cond.append(f"strpos(lower({sql_text}), lower(%s)) > 0")
+                a.append(q)
+            rows = self._q(f"""SELECT {cols[0]} AS ts, equipment_id, {cols[1]} AS hop_id, {cols[2]} AS wafer_id,
+                                      {level_expr} AS level, {sql_text} AS text, {cols[3]} AS detail
+                               FROM {cols[4]} WHERE {' AND '.join(cond)} ORDER BY {order} LIMIT %s""", (*a, n))
+            parts.append([{"ts": r[0], "source": src, "equipment_id": r[1], "hop_id": r[2], "wafer_id": r[3],
+                           "level": r[4], "text": _unescape(r[5]) if src == "alert" else r[5], "detail": r[6]} for r in rows])
+
+        if source in (None, "trace") and level in (None, "info", "warn"):  # trace는 alarm이 없다
+            run(self._TRACE_TEXT, f"CASE WHEN {self._TRACE_SPOOLED} THEN 'warn' ELSE 'info' END",
+                ("received_ts", "NULL::text", "record->>'wafer_id'",
+                 "jsonb_strip_nulls(jsonb_build_object('svid', svid, 'value', value, 'sensor_name', record->'sensor_name', "
+                 "'unit', record->'unit', 'step_id', record->'step_id', 'collect_id', collect_id, "
+                 "'spooled', record->'spooled', 'spool_delay_s', record->'spool_delay_s'))", "bronze.trace"),
+                "received_ts DESC", "trace")
+        if source in (None, "heartbeat") and level in (None, "info"):
+            run(self._HB_TEXT, "'info'",
+                ("received_ts", "hop_id", "NULL::text",
+                 "jsonb_build_object('hb_kind', hb_kind, 'expected_interval_s', expected_interval_s, 'collect_id', collect_id)",
+                 "bronze.heartbeat"), "received_ts DESC", "heartbeat")
+        if source in (None, "alert"):
+            run(self._ALERT_TEXT, self._ALERT_LEVEL,
+                ("at_ts", "CASE WHEN hop_id = 'VALUE' THEN NULL ELSE hop_id END", "NULL::text",
+                 "jsonb_build_object('alert_id', alert_id, 'from_state', from_state, 'to_state', to_state, "
+                 "'kind', CASE WHEN hop_id = 'VALUE' THEN 'value' ELSE 'path' END)", "ops.alert"),
+                "at_ts DESC, alert_id DESC", "alert")
+        return merge_logs(parts, limit)
 
     # ---- 쓰기(적재 Job 전용) ----
     def insert_alerts(self, run_id: str, rows: list[dict]) -> None:

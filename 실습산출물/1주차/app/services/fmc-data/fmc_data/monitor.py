@@ -275,6 +275,12 @@ class Monitor:
             c = CLASSES.get(a["classification"].get("code"))
             if c:
                 out.update({"why": c["why"], "checks": c["checks"]})
+        if self.loop is not None:  # 재시작 직후 '기준선 학습 중'을 '정상'과 구분해서 보여 준다(계약 BaselineProgress)
+            bl = self.loop.baseline_status(eq)
+            out["baseline"] = bl
+            if bl["state"] == "learning" and not anoms:
+                out.update({"alarm": False, "rule": None, "sensors": [], "anomalies": [], "auto_requalify": False,
+                            "recommended_action": f"{bl['note']} — 판정 전"})
         return out
 
     # ---------- 장비 스냅숏(W1-P3-06 K) ----------

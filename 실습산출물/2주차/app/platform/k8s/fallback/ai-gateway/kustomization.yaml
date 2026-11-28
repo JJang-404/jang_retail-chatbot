@@ -1,0 +1,8 @@
+# FMC W1-P4-01 · 대비용 FMC 전용 AI Gateway(fmc-ai). 공유 게이트웨이가 쓸 수 없을 때만 cluster-up.sh 가 적용한다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: {app.kubernetes.io/part-of: fmc}
+    includeSelectors: false
+resources:
+  - ai-gateway.yaml

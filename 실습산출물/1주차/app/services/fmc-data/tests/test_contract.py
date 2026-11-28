@@ -88,6 +88,10 @@ CALLS = [
     ("POST", "/api/fmc/sql", "/api/fmc/sql", 400),
     ("GET", "/api/fmc/sql/examples", "/api/fmc/sql/examples?kind=sql", 200),
     ("GET", "/api/fmc/alerts", "/api/fmc/alerts?run_id=sample", 200),
+    # W1-P3-06 T (0.3.0 수집 로그)
+    ("GET", "/api/fmc/logs", "/api/fmc/logs?run_id=sample&limit=50", 200),
+    ("GET", "/api/fmc/logs", "/api/fmc/logs?equipment_id=EQP-03&source=alert&level=alarm&q=LINK", 200),
+    ("GET", "/api/fmc/logs", "/api/fmc/logs?limit=301", 400),
     # W1-P3-06 K
     ("GET", "/api/fmc/equipment/{equipmentId}/snapshot", "/api/fmc/equipment/EQP-07/snapshot", 200),
     ("GET", "/api/fmc/equipment/{equipmentId}/snapshot", "/api/fmc/equipment/EQP-03/snapshot", 200),

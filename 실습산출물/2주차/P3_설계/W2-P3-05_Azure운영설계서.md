@@ -89,7 +89,7 @@ flowchart LR
 | A-12 | Log Analytics + App Insights | `law-fmc-dev` | 1 | FC-01~13 관측(요청 ID·TTFT·판정 지연) | 종량(Pay-as-you-go) | 동일, 보존 기간만 환경별 | 데이터 수집 USD 3.11/GiB — 로그량 추정 전 **확인 필요**(§9) |
 | A-13 | 배포 파이프라인 | GitHub Actions(저장소 내장) + `id-fmc-cicd`(UAMI+FIC) | - | FC-14 | - | - | GitHub Actions 무료 분(개인 계정) 안 — 과금 없음 |
 
-**합계(DEV, 토큰 사용량 제외)**: 약 **USD 50~70/월**(≈ 7~10만 원, 2026-11-28 환율 미반영 개략) — A-3(상시 최소 복제 1) + A-5(PostgreSQL) + A-6(색인 컨테이너)가 대부분을 차지한다. 정확한 합계는 §8-3에 산식과 함께 다시 정리했다.
+**합계(DEV, 토큰 사용량 제외)**: **USD 94~230/월**(≈ 13~33만 원, 2026-11-28 환율 참고용) — A-3·A-6(상시 ACA 2종)의 Active/Idle 과금 여부가 범위의 거의 전부를 좌우한다(§8-1 기준 미확정, R-4). 계산 전 과정은 §8-3 한 곳에 모았다 — 이 문서 안에서 비용 숫자가 여러 곳에 흩어지지 않도록 §0·§3·§5·§8이 모두 같은 범위를 가리킨다.
 
 ## 4. 네트워크·보안 (요청 2)
 
@@ -159,7 +159,7 @@ flowchart LR
 | 로컬(k3d) | Azure | 비고 |
 |---|---|---|
 | PostgreSQL 컨테이너(bronze·ops, PVC 2Gi) | **Azure Database for PostgreSQL 유연 서버**(A-5) | Flyway 그대로, 접속 정보만 Entra 토큰으로. `graph.node`/`graph.edge`도 같은 서버 안(§0-2) |
-| Elasticsearch 컨테이너(BM25, PVC 2Gi) | **컨테이너 유지**(A-6, ACA + Azure Files) — **대안**: Azure AI Search(A-6', §9 D-9) | fmc_architecture.md §4 기존 결정("비용 비교 후 AI Search 검토")을 그대로 따른다. §3에서 실측 단가로 비교하니 AI Search가 지금은 **더 비쌈**(Basic 월 USD 73 vs 컨테이너 추정 USD 15~20) — 결정 바뀔 근거 없음, 그대로 컨테이너 유지를 권고 |
+| Elasticsearch 컨테이너(BM25, PVC 2Gi) | **컨테이너 유지**(A-6, ACA + Azure Files) — **대안**: Azure AI Search(A-6', §9 D-9) | fmc_architecture.md §4 기존 결정("비용 비교 후 AI Search 검토")을 그대로 따른다. §3·§8-3에서 실측 단가로 비교하니 AI Search Basic(USD 73)이 컨테이너의 **Active 가정(USD 106.92)보다는 싸고 Idle 가정(USD 25.27)보다는 비쌈** — Active/Idle이 확정돼야 결론이 난다(§9 D-10). 지금은 컨테이너 유지를 잠정 권고하되, 실측 전까지는 AI Search가 더 쌀 가능성도 열어 둔다 |
 | Qdrant 컨테이너(벡터, PVC 1Gi) | **컨테이너 유지**(A-6) | 위와 같음 |
 | 그래프(`graph.node`·`graph.edge`, FC-12 PostgreSQL 안) | **이전 없음** — 같은 PostgreSQL 유연 서버 | 리테일의 "Neo4j→Apache AGE 포팅"(8.2 문법 변경 8건) 같은 작업이 FMC에는 **없다**. 사용자가 이미 "PostgreSQL 최소화" 방향으로 결정했기 때문(W2-P3-02 §9) |
 | 원천 데이터(`app/data/raw` — 시뮬레이터 출력·문서 코퍼스·뉴스) | **Storage Blob(ADLS Gen2)** `raw` 컨테이너, 불변 | W2-P2-02 실측 규모(36 런·63 문서·45 뉴스) 기준 raw 약 2 GiB |
@@ -209,11 +209,12 @@ flowchart LR
 
 | 항목 | 단가 | 비고 |
 |---|---|---|
-| Standard vCPU Active | USD 0.000024/초 | 활성 복제(요청 처리 중) |
-| Standard vCPU Idle | USD 0.000003/초 | 유휴 복제(scale-to-zero 전 단계) |
-| Standard Memory(Active/Idle 동일) | USD 0.000003/GiB·초 | |
+| Standard vCPU Active | USD 0.000024/초 | 활성 복제 — **공식 기준**: 복제의 vCPU 사용률이 0.01코어를 넘거나 수신 데이터가 1,000바이트/초를 넘으면 Active(§10 출처) |
+| Standard vCPU Idle | USD 0.000003/초 | 유휴 복제(위 기준 미만) — Active의 **1/8** 단가 |
+| Standard Memory(Active/Idle 동일) | USD 0.000003/GiB·초 | 메모리는 Active·Idle 구분 없이 같은 단가 |
 | Standard Requests | USD 0.40/백만 건 | |
-| 월 무료 할당(구독당) | vCPU 180,000초 + 메모리 360,000 GiB·초 + 요청 2,000,000건 | dev 규모는 대부분 이 안에 들어옴 |
+| 월 무료 할당(구독당) | vCPU 180,000초 + 메모리 360,000 GiB·초 + 요청 2,000,000건 | **구독 전체 공유**(앱별 아님). FC-09·11·FC-08 색인(A-3·A-6, 상시 vCPU 2.5개 합계)은 한 달에 vCPU 약 648만 초를 써 이 할당을 훨씬 넘는다 — 무료 구간은 사실상 A-2(scale-to-zero, 트래픽 적은 앱 7개)에만 의미 있다 |
+| **실제 적용(미확정)** | FC-09(5초 주기 판정 루프)·FC-11(15초 주기 시뮬레이터)·ES·Qdrant는 호출 대기가 아니라 **백그라운드 작업**이라 위 공식 기준의 "0.01코어 초과" 여부가 Active·Idle을 가른다 | 이 세션에서 실측하지 못함 — §8-3에 두 경우 모두 계산(R-4) |
 
 ### 8-2. 그 외 리소스 단가(실측)
 
@@ -234,20 +235,34 @@ flowchart LR
 | Azure OpenAI 임베딩 | `text-embedding-3-large`(Data Zone) | USD 0.000156/1K 토큰(≈ USD 0.156/백만) | 재색인 3,000청크 기준 1회 약 USD 0.3 미만 |
 | Azure OpenAI 채팅(참고치) | `gpt-4o-mini-0718` 캐시드 입력(global) | USD 0.000075/1K 토큰 | **정식(비캐시) 입력·출력 단가는 이 조회에서 정확한 meterName을 못 찾음 — 확인 필요**(§9). 같은 세대 캐시드 입력이 이 값이라는 것만 확인됨 |
 
-### 8-3. 월 합계 추정(DEV, 토큰·로그 사용량 제외)
+### 8-3. 월 합계 추정(DEV, 토큰·로그 사용량 제외) — **이 문서의 비용 숫자는 모두 여기서 나온다**
+
+> **개정 1(2026-11-28)**: 메인 세션 검토로 두 가지 오류를 발견해 바로잡았다 — ①A-3·A-6의 vCPU를 **Active 단가로만** 계산해 Idle(1/8 단가)과의 차이를 반영하지 못했다 ②A-6의 "USD 15~20"는 **메모리 몫만** 계산하고 vCPU 몫을 빠뜨린 값이었다. 아래는 vCPU·메모리를 모두 포함해 Active 가정·Idle 가정 둘 다 다시 계산한 것이다.
 
 ```text
-A-3 상시 ACA(FC-09·11, 각 0.5 vCPU) ≈ USD 62   (0.000024 × 0.5 × 2 × 2,592,000초, 무료 할당 차감 전)
-A-5 PostgreSQL(B1ms + 스토리지 + 백업)        ≈ USD 26
-A-6 색인 컨테이너(ES·Qdrant, 상시 가정)        ≈ USD 15~20  (A-3와 같은 산식, vCPU 1.5 합산 개략)
-A-7 Container Registry(Basic)                  ≈ USD 5
-A-10 Managed Redis(Balanced B0)                ≈ USD 13.7
-A-8 Blob·A-11 Key Vault                        ≈ USD 1 미만
-─────────────────────────────────────────────
-개략 합계                                       ≈ USD 123~128/월 (≈ 18~19만 원, 2026-11-28 환율 미반영)
+[고정 비용 — Active/Idle과 무관]
+A-5 PostgreSQL(B1ms 컴퓨트 18.72 + 스토리지 4.19 + 백업 3.04)   = USD 25.95
+A-7 Container Registry(Basic)                                    = USD 5.00
+A-10 Managed Redis(Balanced B0)                                   = USD 13.68
+A-8 Blob·A-11 Key Vault(미미)                                     = USD 0.50
+                                                      고정 소계    = USD 45.13
+
+[A-3: FC-09·FC-11, 각 vCPU 0.5·메모리 1Gi, 2개 합산]
+  vCPU  — Active: 0.000024 × 1.0 × 2,592,000초 = USD 62.21 / Idle: 0.000003 × 1.0 × 2,592,000초 = USD 7.78
+  메모리 — (Active=Idle 동일) 0.000003 × 2.0GiB × 2,592,000초 = USD 15.55
+  A-3 합계 — Active 가정 USD 77.76 / Idle 가정 USD 23.33
+
+[A-6: ES(vCPU 1·메모리 1.25Gi) + Qdrant(vCPU 0.5·메모리 0.5Gi)]
+  vCPU  — Active: 0.000024 × 1.5 × 2,592,000초 = USD 93.31 / Idle: 0.000003 × 1.5 × 2,592,000초 = USD 11.66
+  메모리 — 0.000003 × 1.75GiB × 2,592,000초 = USD 13.61
+  A-6 합계 — Active 가정 USD 106.92 / Idle 가정 USD 25.27
+
+─────────────────────────────────────────────────────────────
+Idle 가정 총합   = 45.13 + 23.33 + 25.27  = USD 93.73/월   (≈ 13.6만 원)
+Active 가정 총합 = 45.13 + 77.76 + 106.92 = USD 229.81/월  (≈ 33.3만 원)
 ```
 
-> §0-5에서 "약 7~10만 원"이라 쓴 것보다 이 산식이 더 보수적이다(상시 2개 ACA를 무료 할당 차감 없이 전액 계산했기 때문) — **§0 요약의 숫자를 이 표의 숫자로 고친다**: 무료 할당(월 vCPU 180,000초)을 반영하면 A-3 혼자 거의 다 쓰므로 실제 과금은 USD 110~130 선이 더 현실적이다. FC-01~08·13(scale-to-zero 대상)은 트래픽이 적은 dev 단계에서는 대부분 무료 구간 안에 들어온다고 가정했다.
+**결론·권고**: 월 비용은 **USD 94~230**(≈ 13~33만 원, 2026-11-28 환율 참고용·FX 미확정)로 쓴다 — §0·§3·§5가 모두 이 범위를 가리키도록 통일했다. 범위가 넓은 이유는 FC-09·FC-11(짧은 주기 백그라운드 작업)과 ES·Qdrant(색인·GC로 지속 CPU를 쓸 수 있음)가 ACA의 Active/Idle 판정 기준(§8-1 "0.01코어 초과")에서 어느 쪽에 드는지 **이 세션에서 실측하지 못했기 때문**이다(R-4) — §9 D-10에 결정 항목으로 남긴다. 무료 할당(월 vCPU 180,000초)은 A-3·A-6의 상시 사용량(약 648만 vCPU·초/월)에 비하면 미미해 위 계산에서 무시했다(§8-1 각주) — A-2(scale-to-zero 앱 7개)는 트래픽이 적은 dev 단계에서 대부분 무료 구간 안에 들어올 것으로 가정했다(실측 전 가정).
 
 ### 확인하지 못한 것 (R-4)
 
@@ -265,7 +280,8 @@ Global Standard 배포의 데이터 처리 위치, `gpt-4o-mini`(또는 §9 D-2�
 | D-6 | 로그 보존 기간·Log Analytics 예상 수집량 | 1단계 배포 후 1주일 실측하여 §8-3을 갱신 |
 | D-7 | ACA 최소 복제 1 고정 대상을 FC-09·11로 한정할지, FC-13(LLM 게이트웨이)도 포함할지 | 응답 지연이 FMC-NFR-01(첫 토큰 p95 ≤3초)에 영향을 주므로 LLM 게이트웨이도 최소 복제 1을 권고 — 비용 영향(§8-3) 재계산 필요 |
 | D-8 | GitHub Actions 배포를 PR 기반으로 바꿀 시점 | 산출물/jang_retail-chatbot/CLAUDE.md B-3 "지금은 1인 진행이라 PR 생략, dev 직접 커밋" 원칙과 같게, **Azure 배포도 당분간 push 즉시 반영** — 팀 작업으로 커지면 PR 승인 게이트 추가 |
-| D-9 | FC-08 색인: 컨테이너 유지 vs Azure AI Search 전환 | **컨테이너 유지 권고**(§5, §8-2 실측 단가 비교 — AI Search Basic이 더 비쌈). fmc_architecture.md §4의 기존 "검토" 문구를 "유지, 비용 실측으로 재확인함"으로 갱신 제안(정본 수정은 메인 세션과 협의 — J-1) |
+| D-9 | FC-08 색인: 컨테이너 유지 vs Azure AI Search 전환 | **잠정 컨테이너 유지**(§5) — AI Search Basic(USD 73)이 컨테이너의 Idle 가정(USD 25.27)보다는 비싸고 Active 가정(USD 106.92)보다는 싸다. **D-10(Active/Idle 실측)이 끝나야 확정** — 지금은 fmc_architecture.md §4의 "검토" 문구를 바꾸지 않는다(정본 수정은 실측 후 메인 세션과 협의 — J-1) |
+| D-10 | FC-09·FC-11·FC-08 색인 컨테이너가 ACA에서 Active로 과금되는지 Idle로 과금되는지(§8-1 "0.01코어 초과" 기준) | **실측 필요** — 1단계 배포 후 Azure Monitor 지표(`UsageNanoCores` 또는 청구서의 vCPU Active/Idle 사용량 분해)로 확인. 그 전까지 §8-3의 USD 94~230 범위를 그대로 쓴다 |
 
 ## 10. 근거 — Azure 공식 문서·API (2026-11-28 조회)
 

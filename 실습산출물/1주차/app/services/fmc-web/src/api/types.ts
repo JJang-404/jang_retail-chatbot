@@ -295,6 +295,37 @@ export interface LiveAlert {
   value_alarm?: ValueAlarm | null
 }
 
+/* ── 수집 로그(SCR-06, fmc-data.yaml 0.3.0 `GET /api/fmc/logs` — W1-P3-06 T 2) ───────────────── */
+/** 로그 줄 종류: trace = 웨이퍼 수집 · heartbeat = 구간 생존 · alert = 상태 전이 */
+export type LogSource = 'trace' | 'heartbeat' | 'alert'
+/** 심각도: alarm = 끊김·값 이상 전이 · warn = 지연 전이·스풀 재전송 · 그 밖 info */
+export type LogLevel = 'info' | 'warn' | 'alarm'
+export interface LogLine {
+  ts: string
+  source: LogSource
+  level: LogLevel
+  equipment_id: string
+  hop_id?: string | null
+  wafer_id?: string | null
+  text: string
+  /** 원본 보조 값(svid·value·spooled·from_state·to_state 등) — 화면은 접어 둔다 */
+  detail?: Record<string, unknown> | null
+}
+/** 조회 조건(계약 query) — limit 1~300, 나머지는 없으면 전체 */
+export interface LogsQuery {
+  limit?: number
+  equipment_id?: string
+  source?: LogSource
+  level?: LogLevel
+  q?: string
+}
+export interface LogsResult {
+  items: LogLine[]
+  /** limit 에 걸려 더 있는가 */
+  truncated: boolean
+  simulated: boolean
+}
+
 export type OutlierMethod = 'sigma' | 'iqr' | 'none'
 export type SummaryStat = 'mean' | 'max' | 'min' | 'slope'
 export interface PreprocessConfig {

@@ -36,7 +36,18 @@ run_id = FMC_RUN_ID 또는 'live'.
      · 웨이퍼(첫 DEP 표본 시각 t0)의 정답: since ≤ t0 < (꺼진 것을 본 시각)이면 이상(A05는 주입 뒤 첫 1매만).
        t0가 '마지막으로 켜져 있던 주기 ~ 꺼진 것을 본 주기' 사이(해제 시각을 모름)거나 해제 뒤 CLEAR_TAIL_S초 안
        (EWMA에 남은 주입 편차가 다음 웨이퍼에서 알람으로 나올 수 있음)이면 정답 모름. fmc-live를 못 읽어도 정답 모름.
-재시작: 처음 주기 전에 ops.alert의 (설비, 구간)별·값은 (설비, 계통)별 마지막 행으로 상태를 되살려 같은 전이를 다시 쓰지 않는다.
+재시작(2026-11-28 실측으로 고친 2건 — 정상 장비 2대가 영구 알람, fp_rate 0.259):
+  ① 상태 되살리기: 처음 주기 전에 ops.alert의 (설비, 구간)별·값은 (설비, 계통)별 마지막 행으로 상태를 되살려 같은 전이를
+     다시 쓰지 않는다. **복귀는 되살린 상태에도 똑같이 돈다** — 기준선을 배우는 동안에는 판정을 못 하지만, 기준선 후보로
+     받아들인 웨이퍼(기동 뒤 + 주입 정답 '정상')를 '알람 없는 웨이퍼'로 세어 FMC_RECOVER_K매면 anomaly → ok를 쓴다
+     (_recover_unjudged). 그러지 않으면 기준선 학습보다 재시작이 잦은 장비는 영원히 anomaly로 남는다.
+  ② 기준선 오염: FMC_LOOP_BASELINE_FROM_START=1(기본)이면 기준선을 **루프가 뜬 뒤에 시작한 웨이퍼**로만 배운다(_prestart).
+     run_id `live`는 프로세스를 다시 떠도 이어지는데 fmc-live는 주입 이력을 비우고 다시 뜨므로, 지난 수명에 주입 중이던
+     웨이퍼가 DB에 남아 있어도 정답이 '정상'으로 보이고 screen_wafers(중앙값 ± 4 × MAD)는 후보 전체가 같은 쪽으로 쏠린
+     드리프트를 걸러내지 못한다. 그 행으로 배운 기준선 위에서는 정상 데이터가 수십 σ로 읽힌다(실측 EQP-06 +42.8σ).
+     **대가**: 재시작마다 FMC_LOOP_BASELINE_WAFERS매(기본 25매 — 웨이퍼 15초면 약 6분) 동안 값 판정이 없다. 그 사이를
+     조용히 '정상'으로 보여 주지 않으려고 KPI·판정 응답에 baseline{state,wafers,need,note}를 싣는다(baseline_status,
+     계약 0.3.0 BaselineProgress: state='learning', note='기준선 학습 중 (n/25매)'). 0으로 끄면 예전처럼 즉시 판정한다.
 웨이퍼 '끝남': 가져온 행 중 가장 새 웨이퍼가 아니거나, 마지막 DEP 표본 뒤 FMC_WAFER_SETTLE_S초가 지남.
 조회 창: 수신 시각 기준 최근 FMC_JUDGE_LOOKBACK_S초(인덱스 equipment_id·received_ts). 창 아래 끝 30초 안에서
 시작한 웨이퍼는 일부 행이 창 밖일 수 있어 판정하지 않는다(처음 주기만 해당 — 그 뒤는 이미 본 웨이퍼).
@@ -169,6 +180,8 @@ class JudgeLoop:
 
     # ---------- 한 주기 ----------
     def tick(self, now: datetime) -> list[dict]:
+        if self.started_at is None:
+            self.started_at = now  # start() 없이 tick만 부르는 쓰임(시험·한 번 판정)도 '기동 시각'을 갖는다
         if not self._seeded:
             self.seed()
         injected = self._live_state()
@@ -226,10 +239,10 @@ class JudgeLoop:
         st = self.values.setdefault(eq, EqValue())
         n = self.s.loop_baseline_wafers
         lo = now - timedelta(seconds=self.s.judge_lookback_s)
-        if not st.started:  # 처음 주기 — 기준선은 그 실행 처음 웨이퍼로
+        if not st.started:  # 처음 주기 — 기준선은 그 실행 처음 웨이퍼로(FMC_LOOP_BASELINE_FROM_START=0일 때만)
             st.started = True
             anchor = self.repo.run_anchor(self.run_id)
-            if anchor is not None and st.base is None:
+            if anchor is not None and st.base is None and not self.s.loop_baseline_from_start:
                 until = min(now, anchor + timedelta(seconds=self.s.baseline_scan_s))
                 first = self._complete(self.repo.value_rows(self.run_id, eq, self.s.value_step, until,
                                                             rx_from=anchor - timedelta(seconds=60)), now)
@@ -257,11 +270,16 @@ class JudgeLoop:
             if edge is not None and w.first_ts < edge:
                 continue  # 창 아래 끝 — 일부 행이 빠졌을 수 있음
             if st.base is None:
+                if self._prestart(w):
+                    with self._marks_lock:
+                        st.mark_skip(w.wafer_id)  # 기동 전 웨이퍼 — 정답을 알 수 없다(FMC_LOOP_BASELINE_FROM_START)
+                    continue
                 if injected is not None and self._truth(eq, w, injected) is not False:
                     with self._marks_lock:
                         st.mark_skip(w.wafer_id)  # 주입 중(또는 해제 직후) 웨이퍼 — 기준선에 쓰지 않는다
                     continue
                 st.pool.append(w)
+                out += self._recover_unjudged(st, eq, w, now)  # 되살린 이상 상태도 판정 중과 같은 복귀 규칙으로
                 if len(st.pool) >= n:
                     kept = screen_wafers(st.pool)
                     with self._marks_lock:
@@ -290,6 +308,42 @@ class JudgeLoop:
         cutoff = now - timedelta(seconds=max(self.s.judge_lookback_s * 3, 600))
         st.seen = {k: v for k, v in st.seen.items() if v >= cutoff}
         return out
+
+    def _prestart(self, w: Wafer) -> bool:
+        """루프가 뜨기 전에 시작한 웨이퍼인가(FMC_LOOP_BASELINE_FROM_START). 그런 웨이퍼는 주입 정답을 알 수 없다 —
+        run_id ``live``는 프로세스를 다시 떠도 이어지지만 fmc-live는 주입 이력을 비우고 다시 뜨므로, 지난 수명에 주입
+        중이던 웨이퍼도 ``/demo/state``에는 없어 '정상'으로 보인다. screen_wafers는 중앙값 기준이라 후보 전체가 같은 쪽으로
+        쏠린 드리프트는 걸러내지 못한다 → 기준선에 쓰면 정상 데이터가 수십 σ로 읽힌다(2026-11-28 실측 EQP-06 +42.8σ)."""
+        return (self.s.loop_baseline_from_start and self.started_at is not None
+                and isinstance(w.first_ts, datetime) and w.first_ts < self.started_at)
+
+    def _recover_unjudged(self, st: EqValue, eq: str, w: Wafer, now: datetime) -> list[dict]:
+        """기준선을 배우는 동안(아직 값 판정을 못 하는 동안)에도 복귀를 돌린다 — 재시작 때 ops.alert에서 되살린 이상 상태(seed)가
+        메모리 상태와 **똑같이** 알람 없는 웨이퍼 FMC_RECOVER_K매로 ok로 돌아가게.
+        이 웨이퍼는 기준선 후보로 받아들인 것 = 기동 뒤 + 주입 정답 '정상' → 그 계통에 알람이 없는 웨이퍼로 본다.
+        이게 없으면 기준선 학습(기본 25매) 동안 복귀가 멈추고, 그보다 자주 재시작하는 장비는 영원히 anomaly로 남는다."""
+        if all(t.state != VALUE_ANOMALY for t in st.groups.values()):
+            return []
+        res = make_result(w, {}, {})  # 알람 없음 — GroupTrack.step은 알람이 없으면 z를 보지 않는다
+        out: list[dict] = []
+        with self._marks_lock:
+            for g in GROUPS:
+                if st.groups[g].step(res, None, self.s.recover_k, now) == VALUE_OK:
+                    out.append(value_alert_row(now, eq, VALUE_OK, None, g))
+        return out
+
+    def baseline_status(self, eq: str | None = None) -> dict:
+        """값 기준선 학습 상태(계약 BaselineProgress). eq를 주면 그 설비, 없으면 라인 전체(아직 배우는 중인 설비 수).
+        state='learning'이면 그 설비는 아직 값 판정을 하지 않는다 — 화면·KPI가 '정상'과 구분하라고 내보낸다."""
+        n = self.s.loop_baseline_wafers
+        if eq is not None:
+            st = self.values.get(eq)
+            ready = st is not None and st.base is not None
+            return _baseline_dict(ready, n if ready else (0 if st is None else len(st.pool)), n)
+        learning = [st for st in self.values.values() if st.base is None]
+        ready = bool(self.values) and not learning
+        got = n if ready else (min(len(st.pool) for st in learning) if learning else 0)
+        return {**_baseline_dict(ready, got, n), "equipment_learning": len(learning)}
 
     def _judge_one(self, st: EqValue, w: Wafer) -> WaferResult:
         """value_judge.judge_wafers 반복 몸통과 같은 순서(세정 뒤 모든 계통 초기화 → 계통마다 판정 → 알람 난 계통만 초기화)."""
@@ -402,6 +456,7 @@ class JudgeLoop:
                 "detection_rate": round(detected / events, 4) if events else None,
                 "injected_events": events, "detected_events": detected, "detect_delay_wafers_p50": p50,
                 "judged_wafers": k.judged, "alarm_wafers": k.alarms, "unknown_truth_wafers": k.unknown,
+                "baseline": self.baseline_status(),  # 재시작 직후 '판정 웨이퍼 0매'가 '정상'으로 보이지 않게
                         "source": "judge_loop", "since": None if self.started_at is None else self.started_at.isoformat()}
 
     def _fetch_live_state(self):
@@ -437,6 +492,11 @@ class JudgeLoop:
         self.svc.loop_active = False
         if self._thread:
             self._thread.join(timeout=5)
+
+
+def _baseline_dict(ready: bool, got: int, need: int) -> dict:
+    return {"state": "ready" if ready else "learning", "wafers": got, "need": need,
+            "note": None if ready else f"기준선 학습 중 ({got}/{need}매)"}
 
 
 def _since(i: dict) -> datetime | None:

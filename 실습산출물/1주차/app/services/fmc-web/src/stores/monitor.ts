@@ -43,6 +43,9 @@ export function sortFaults(fs: Fault[]): Fault[] {
   return [...fs].sort((a, b) => FAULT_RANK[a.kind] - FAULT_RANK[b.kind] || ts(a.since) - ts(b.since) || a.key.localeCompare(b.key))
 }
 
+/** 첫 조회 전 장비 선택 상자에 쓸 기본 8대(PECVD EQP-01~08) */
+export const FALLBACK_IDS = Array.from({ length: 8 }, (_, i) => `EQP-0${i + 1}`)
+
 export const INJECT_KINDS: { id: InjectKind; label: string; group: '값 이상' | '경로' }[] = [
   { id: 'A05', label: 'A05 Sliding·드리프트', group: '값 이상' },
   { id: 'A06', label: 'A06 OES 창 오염', group: '값 이상' },
@@ -63,6 +66,11 @@ export const useMonitorStore = defineStore('monitor', () => {
   /** 장비별 값 이상 계통 전부(judgement). 값 이상 없는 장비는 조회하지 않는다 */
   const judgements = ref<Record<string, ValueAlarm[]>>({})
   const selected = ref('EQP-01')
+  /**
+   * 보기 범위(W1-P3-06 T 3) — 'all' = 라인 8대 전부, 'one' = selected 장비 1대.
+   * 이력·로그·알람 목록이 **같은 값**을 쓴다(모니터링에서 고른 장비 = 이력·로그에서 고른 장비). 화면마다 따로 두지 않는다.
+   */
+  const scope = ref<'all' | 'one'>('all')
   /** 사용자가 장비를 직접 골랐으면 조회가 초점을 옮기지 않는다 */
   const pinned = ref(false)
   const loadError = ref('')
@@ -126,6 +134,22 @@ export const useMonitorStore = defineStore('monitor', () => {
     selected.value = id
     pinned.value = true
   }
+  /** 전체 목록에서 한 줄을 눌러 그 장비로 좁히기(화면을 옮겨도 유지) */
+  function selectUnit(id: string) {
+    select(id)
+    scope.value = 'one'
+  }
+  /** 되돌아오는 길 — 라인 8대 전부 보기 */
+  function showAll() {
+    scope.value = 'all'
+  }
+  /** 지금 목록에 걸 장비 필터. 전체 보기면 null */
+  const scopeEq = computed(() => (scope.value === 'one' ? selected.value : null))
+  /**
+   * 장비 선택 상자용 — **항상 8대 전부**(W1-P3-06 T 3). 기록이 있는 장비만 넣으면 장비가 하나뿐인 것처럼 보인다.
+   * 첫 조회 전에는 EQP-01~08 로 채운다.
+   */
+  const equipmentIds = computed(() => (equipment.value.length ? equipment.value.map((e) => e.equipment_id) : FALLBACK_IDS))
 
   function startPolling() {
     if (timer) return
@@ -250,8 +274,16 @@ export const useMonitorStore = defineStore('monitor', () => {
     return sortFaults(out)
   })
 
+  /** 장비별 지금 살아 있는 이상 건수(전체 알람 패널 배지) — 배너와 같은 원천(faults)에서 센다 */
+  const faultCounts = computed<Record<string, number>>(() => {
+    const m: Record<string, number> = {}
+    for (const f of faults.value) m[f.eq] = (m[f.eq] ?? 0) + 1
+    return m
+  })
+
   return {
-    summary, equipment, paths, alerts, demo, judgements, selected, pinned, loadError, demoError, busy, lastLoaded,
-    load, select, startPolling, stopPolling, inject, clear, problems, lineState, lineLabel, activeAlert, pathAlert, valueFaults, pathFaults, faults,
+    summary, equipment, paths, alerts, demo, judgements, selected, scope, pinned, loadError, demoError, busy, lastLoaded,
+    load, select, selectUnit, showAll, startPolling, stopPolling, inject, clear, problems, lineState, lineLabel, activeAlert, pathAlert,
+    valueFaults, pathFaults, faults, faultCounts, scopeEq, equipmentIds,
   }
 })

@@ -1,0 +1,1802 @@
+openapi: 3.1.0
+info:
+  title: fmc-data API
+  version: 0.3.0
+  summary: 수집 경로 상태·값 판정·알람 조회 + 모니터링 재설계(추세·전처리·SQL 창) (코드 판정, LLM 없음)
+  description: |
+    W1-P3-01(FMC판) 초안. 구성요소 FC-09, 결정 ADR-202(Python FastAPI)·ADR-203(판정은 코드).
+    1주차 catalog-service 자리를 대신한다. 리테일에 대응 yaml이 없어 새로 썼다(리테일 catalog.yaml의 공통 형식 — Error·Health·X-Request-Id — 만 따름).
+
+    호출자: 브라우저(fmc-web, api-gateway `/api/fmc/**` 경유) · fmc-agent(클러스터 안에서 직접, 도구 get_path_status·list_alerts).
+    판정 규칙(2배 지연·5배 끊김·수집기에 가까운 조용한 구간·연속 2회 복귀)은 트레이서 `judge` 모듈을 그대로 쓴다(FMC-F001-AC1~AC3).
+    값 판정(5σ·4σ·EWMA·코사인 분류)은 시제품 E `model.js`를 Python으로 옮긴 것이다(FMC-F002-AC1~AC3).
+    모든 응답은 가상 데이터이므로 `simulated: true`를 싣는다(FMC-F007-AC3).
+    조회 전용 — 이 API에는 쓰기 경로가 없다. 상태 전이 알람(ops.alert)은 적재 Job(FC-10)이 기록한다(FSD-04).
+
+    [제안] 표시: `/api/fmc/equipment/{equipmentId}/judgement` 경로는 정본에 없다(ADR-202에 "값 판정 API"만 있음). W1-P3-01 §3 #7.
+
+    0.3.0 (2026-11-28, W1-P3-06 Q 동시 다발 이상): 한 장비에 값 이상·경로 이상이 여러 개 동시에 있어도 모두 보인다(모니터링 기본).
+    값 이상은 센서 계통(group: rf·gas·thermal·vacuum·oes)마다 따로 판정·추적한다 — 계통마다 분류·시작 시각·영향 웨이퍼·ops.alert 전이.
+    추가(하위 호환, 기존 필드 그대로): `Judgement.anomalies[]`(지금 이상인 계통 전부, 맨 앞 = 가장 심한 것 = 기존 단일 필드와 같은 값),
+    `ValueAnomaly.group·since·affected_wafers`, `PathStatus.faults[]`(자기 상태가 ok 아닌 구간 전부, 경로 순서),
+    `EquipmentSummary.states[]·value_anomalies[]·path_faults[]`, `LineSummary.faults_total`.
+    `EquipmentSummary.state`는 그대로 하나(가장 심한 것: down > delayed > anomaly)이고 나머지는 states[]로 함께 준다.
+    0.3.0 추가(2026-11-28 실측 뒤): 지연 판정에 '늦게 도착'을 더함 — 구간의 최근 수신 지연(received_ts − event_ts, 최근 5건 중앙값)이
+    기대 주기를 넘으면 delayed(FMC-F001-AC1 보충). 끊김(down)은 그대로 경과 시간 × 5. `Hop.latency_s`·`PathFault.latency_s`(초, 모르면 null).
+    0.2.0 (2026-11-27, W1-P3-06 모니터링 재설계 §3-1): 경로 9개 추가(line/summary·sensors·trend·trace·tttm·preprocess/config GET·PUT·
+    sql POST·sql/examples), `/equipment` 항목에 state·last_rx_age_s·lot_id·wafer_id·recipe_id·step_id·chamber_id 추가,
+    `/alerts` 항목에 kind·value_anomaly(값 이상 7항목) 추가. 기존 경로·필드는 그대로(하위 호환).
+    목록 응답은 설계서 표의 배열 대신 기존 형식 `{items, simulated}`로 감싼다 — 모든 응답이 `simulated: true`를 싣는 규칙(FMC-F007-AC3)과
+    기존 `/equipment`·`/alerts` 형식을 지키기 위해서다(`/equipment`·`/tttm`·`/equipment/{id}/sensors`·`/sql/examples`).
+    쓰기 경로는 둘뿐: `PUT /preprocess/config`(서비스 메모리·선택 파일, DB 아님)와 `POST /sql`(fmc_ro 읽기 전용 실행, FMC-F010-AC1).
+    상태 전이 알람(ops.alert)은 적재 Job과 판정 루프(FMC_JUDGE_LOOP=1, 5초 — W1-P3-06 K에서 15 → 5초)가 기록한다.
+    0.2.0 추가(2026-11-27, W1-P3-06 G 스키마 브라우저): `GET /schema`·`/schema/{table}/head·info·describe·value_counts` 5개 —
+    SQL 창 전에 표·열·값을 pandas처럼 본다(df.dtypes·head·info·describe·value_counts). 읽기 전용(fmc_ro, SQL 창과 같은 검사기·5초·1,000행),
+    응답마다 실제 실행 SQL·같은 pandas 코드·MSSQL·Oracle 문법 차이. 기존 경로·필드는 그대로(하위 호환이라 버전은 유지).
+    0.2.0 추가(2026-11-27, W1-P3-06 K 폴링 성능): `GET /equipment/{equipmentId}/snapshot`(장비 1대 지금 상태 + 센서별 최근 값·기대값·상태),
+    `Hop.note`(원인 구간보다 설비 쪽 구간은 state=unknown·note='확인 불가(상류 끊김)'로 표시 — 판정·원인 지목은 그대로),
+    `TrendPoint.rule` 열거값을 구현과 맞춤(sigma5_single·run3_sigma3·null), KPI 오경보율 정의(아래 Kpi). 라인 현황·장비 8대·경로·
+    장비 스냅숏은 판정 루프와 같은 스냅숏(재사용 FMC_SNAPSHOT_TTL_S 5초 이내)을 쓴다 — `as_of`가 그 스냅숏의 판정 시각이다.
+    기존 경로·필드는 그대로(하위 호환이라 버전은 유지).
+    0.2.0 변경(2026-11-28, W1-P3-06 O 정합성): 추세 기준선 = 판정 루프와 같은 방식의 정상 웨이퍼 25매(루프 알람·주입·튀는 값 제외),
+    루프가 알람 낸 웨이퍼는 그 센서 추세에서 적색 — `TrendPoint.rule`에 루프 규칙(sigma4_double·ewma·run) 추가.
+    `/tttm`은 세정 후 매수 보정 평균·나머지 장비 대비 σ 배수·`matching_check`(3σ·10매·3대) — 항목 `raw_mean`·`matching_check`,
+    응답 `slope_per_wafer`·`since_ref`·`rule` 추가. 경로 진단 문장(`Diagnosis.message`)의 시각은 현장 시각(FMC_TZ_OFFSET_H, 기본 KST),
+    장비 쪽 구간이 이미 끊김이면 `Diagnosis.state`·문장을 끊김으로 올려 표시(판정·ops.alert는 그대로). 추가만이라 버전 유지.
+  license:
+    name: 교육 실습용(비공개)
+    identifier: LicenseRef-Training
+servers:
+  - url: /
+    description: 같은 출처 — 브라우저 기준 http://fmc.localhost:8080 (api-gateway 경유). 클러스터 안 http://fmc-data.fmc-app.svc.cluster.local:8082
+security: []
+tags:
+  - name: path
+    description: 수집 경로 상태(F001)
+  - name: judgement
+    description: 값 이상 판정(F002)
+  - name: alert
+    description: 상태 전이 알람
+  - name: monitor
+    description: 모니터링 재설계(W1-P3-06) — 라인 현황·센서·추세·trace·TTTM
+  - name: data
+    description: 데이터 확인(F010) — SQL 창·전처리 설정
+  - name: ops
+    description: 상태 확인
+paths:
+  /api/fmc/line/summary:
+    get:
+      tags: [monitor]
+      operationId: getLineSummary
+      summary: 라인 현황 — 장비 수·상태별 수·최대 수신 지연·오늘 알람·KPI(SCR-01 상단)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 라인 현황
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment:
+    get:
+      tags: [path]
+      operationId: listEquipmentStatus
+      summary: 설비별 상태·마지막 수신 경과·Lot·Wafer와 경로 진단 요약(화면 15초 주기 조회, FMC-F008-AC3)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 설비 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [as_of, items, simulated]
+                properties:
+                  as_of:
+                    type: string
+                    format: date-time
+                    description: 판정 시각
+                  run_id:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EquipmentSummary'
+                  simulated:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/path:
+    get:
+      tags: [path]
+      operationId: getPathStatus
+      summary: 설비 한 대의 구간별 상태와 원인 구간 진단(FSD-01 get_path_status)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 경로 상태
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PathStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/snapshot:
+    get:
+      tags: [monitor]
+      operationId: getEquipmentSnapshot
+      summary: 장비 1대 지금 상태 + 센서별 최근 값·기대값·상태(normal·anomaly·missing) — 판정 루프 스냅숏(W1-P3-06 K)
+      description: |
+        화면 폴링용(장비 상세). state·step_id·wafer_id·lot_id는 `/equipment` 같은 설비 행과 같은 스냅숏(as_of 같음).
+        sensors[].value = 그 센서의 가장 최근 표본(진행 중 웨이퍼, 없으면 직전 웨이퍼 — 최근 120초 안), last_ts = 그 표본의 event_ts.
+        expected = DEP 단계 웨이퍼 평균의 기대값(장비 기준선 + 기울기 × 세정 후 매수, value_model — 판정 루프가 배운 기준선, 없으면
+        센서 공칭 평균). FDC 항목(값 판정 11개 센서)이 아니면 null. DEP 밖 단계(설정값 단계) 표본은 기대값과 비교하지 않는다.
+        sensors[].state: missing = 최근 30초 표본 없음, anomaly = 장비 값 이상 알람(마지막 VALUE 전이)의 센서, 그 밖 normal.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 장비 스냅숏
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentSnapshot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/sensors:
+    get:
+      tags: [monitor]
+      operationId: listSensors
+      summary: 설비 센서 목록(이름·단위·샘플링 Hz·FDC 항목)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 센서 목록(최근 FMC_TREND_LOOKBACK_S초 안에 표본이 있는 것)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [equipment_id, items, simulated]
+                properties:
+                  equipment_id:
+                    $ref: '#/components/schemas/IdToken'
+                  run_id:
+                    type: string
+                  as_of:
+                    type: string
+                    format: date-time
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Sensor'
+                  simulated:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/trend:
+    get:
+      tags: [monitor]
+      operationId: getTrend
+      summary: 센서 웨이퍼 요약값 추세 + 기준선 평균·±3σ(FMC-F008-AC4, 전처리 설정 반영)
+      description: |
+        웨이퍼마다 전처리 설정(`/preprocess/config`)으로 정리한 trace의 요약값(stat) 1개. mode=raw면 전처리 없이 모든 점.
+        기준선은 그 실행 처음 FMC_TREND_BASELINE_WAFERS매(기본 10)로 배운다. 세정 후 매수에 따른 정상 기울기를 함께 배워
+        점마다 expected·ucl·lcl을 준다(평평한 띠는 baseline.ucl·lcl). flagged = |값 − expected| > 3σ.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - $ref: '#/components/parameters/Svid'
+        - name: wafers
+          in: query
+          description: 최근 몇 매
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+        - $ref: '#/components/parameters/Mode'
+        - $ref: '#/components/parameters/Stat'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 추세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/wafers/{waferId}/trace:
+    get:
+      tags: [monitor]
+      operationId: getWaferTrace
+      summary: 웨이퍼 한 장 trace — 전처리/원본, 점마다 kept·excluded·filled와 사유(FMC-F010-AC4)
+      description: |
+        mode=raw = 원본 점 전부(값은 원본, 보간된 결측만 보간값)와 전처리가 그 점을 어떻게 했는지(status·reason).
+        mode=pre = 전처리 결과 점(리샘플 격자, kept·filled만).
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - name: waferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/IdToken'
+          examples:
+            w05:
+              value: LOT-03-0001-W05
+        - $ref: '#/components/parameters/Svid'
+        - $ref: '#/components/parameters/Mode'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 웨이퍼 trace
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaferTrace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/tttm:
+    get:
+      tags: [monitor]
+      operationId: getTttm
+      summary: 설비 비교(TTTM) — 장비별 최근 웨이퍼(FMC_TTTM_WAFERS 50매) 세정 후 매수 보정 평균과 나머지 장비 대비 σ 배수·매칭 점검
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Svid'
+        - $ref: '#/components/parameters/Stat'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 장비 간 비교
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tttm'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/preprocess/config:
+    get:
+      tags: [data]
+      operationId: getPreprocessConfig
+      summary: 전처리 설정(Step·안정화 구간, 이상치·결측, 샘플링 맞춤, 웨이퍼 요약값)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: 현재 설정
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreprocessConfig'
+    put:
+      tags: [data]
+      operationId: putPreprocessConfig
+      summary: 전처리 설정 바꾸기 — 다음 조회부터 같은 원본으로 다시 계산(FMC-F010-AC3, 5초 이내)
+      description: 전체 교체. 빠진 항목은 기본값. 서비스 메모리(+ FMC_PREPROCESS_FILE)에만 저장 — DB에 쓰지 않는다.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreprocessConfig'
+      responses:
+        '200':
+          description: 바뀐 설정
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreprocessConfig'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/fmc/sql:
+    post:
+      tags: [data]
+      operationId: runSql
+      summary: SQL 창 — fmc_ro로 SELECT 1문장(1,000행·5초). 그 밖은 DB 호출 0회로 400 SQL_REJECTED(FMC-F010-AC1)
+      description: |
+        검사 규칙은 fmc-agent SQL 검사기와 같다(SELECT 1문장, 허용 스키마 bronze·silver·gold·ops, LIMIT ≤ 1,000 — 없으면 LIMIT 1000을 붙임,
+        위험 함수 금지). 실행은 읽기 전용 트랜잭션·statement_timeout 5초·늘 ROLLBACK.
+        400 code: SQL_REJECTED(검사 거절, DB 호출 0) · SQL_ERROR(DB가 거부 — 없는 열·권한 등) · SQL_TIMEOUT(5초 초과) · BAD_REQUEST(본문 형식).
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sql]
+              properties:
+                sql:
+                  type: string
+                  minLength: 1
+                  maxLength: 20000
+              examples:
+                - sql: SELECT equipment_id, count(*) AS alarms FROM ops.alert GROUP BY 1 ORDER BY 2 DESC
+      responses:
+        '200':
+          description: 실행 결과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SqlResult'
+        '400':
+          description: 거절(code=SQL_REJECTED, DB 호출 0)·실행 실패(SQL_ERROR·SQL_TIMEOUT)·본문 형식 오류(BAD_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/sql/examples:
+    get:
+      tags: [data]
+      operationId: listSqlExamples
+      summary: 회색 예시(자연어 질문·실무 FDC SQL) — app/data/seed/sql_examples.json, 없으면 빈 목록
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [sql, question]
+      responses:
+        '200':
+          description: 예시 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SqlExample'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/fmc/schema:
+    get:
+      tags: [data]
+      operationId: getSchema
+      summary: 데이터 확인 — 표·열(타입·null·설명·예시)·jsonb 키·행 수(pandas df.dtypes). fmc_ro로 읽을 수 있는 것만(W1-P3-06 G)
+      description: |
+        SQL을 치기 전에 무슨 표·열·값이 있는지 본다(SCR-05 스키마 브라우저). 표 = information_schema(허용 스키마 bronze·silver·gold·ops,
+        fmc_ro가 권한 있는 것), 설명·예시 = `app/platform/data/postgres/schema_catalog.json`, jsonb 키 = 그 run의 최신 200행 표본.
+        행 수: `approx_rows` = pg_class.reltuples(ANALYZE 전이면 null), `run_rows` = run_id 필터 count(실행 SQL은 `executed_sql`).
+        목록 조회는 고정 SQL(매개변수 바인딩)로 fmc_ro 읽기 전용 트랜잭션·5초에서 실행하고 60초 캐시한다.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/SchemaRunId'
+      responses:
+        '200':
+          description: 표 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaCatalog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/schema/{table}/head:
+    get:
+      tags: [data]
+      operationId: getSchemaHead
+      summary: 최신 n행(pandas df.sort_values(시각, ascending=False).head(n)) — jsonb record를 키 열로 펼침
+      description: |
+        시각 열(received_ts·at_ts 등) 내림차순. 큰 표(추정 5만 행 이상)는 `시각 >= now() - 120초` 조건을 먼저 붙여 인덱스를 타게 하고,
+        그 안에 n행이 없으면 조건 없이 다시 실행한다(`window_s`). jsonb 스칼라 키는 `record.<key>` 열로 펼친다(표 열과 이름이 같은 키·객체·전부 null 키 제외).
+        실행은 SQL 창과 같은 경로(검사기 → fmc_ro → 5초 → ROLLBACK). `executed_sql`은 SQL 창에 그대로 붙여도 같은 결과.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/SchemaTable'
+        - $ref: '#/components/parameters/SchemaRunId'
+        - name: n
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: 결과 표 + 실행 SQL + pandas 같은 코드
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PandasView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/schema/{table}/info:
+    get:
+      tags: [data]
+      operationId: getSchemaInfo
+      summary: 열별 Non-Null·Null·dtype(pandas df.info) — jsonb 키 포함
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/SchemaTable'
+        - $ref: '#/components/parameters/SchemaRunId'
+      responses:
+        '200':
+          description: 열 정보(`columns_info`)와 같은 내용의 표(`result`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PandasView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/schema/{table}/describe:
+    get:
+      tags: [data]
+      operationId: getSchemaDescribe
+      summary: 요약 통계(pandas df.describe) — 숫자 count·mean·std·min·25/50/75%·max, 글자 count·unique·top·freq, 시각 count·unique·min·max
+      description: column이 없으면 그 표의 숫자 열 전부(jsonb 키 제외). std = 표본 표준편차(pandas ddof=1).
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/SchemaTable'
+        - $ref: '#/components/parameters/SchemaRunId'
+        - $ref: '#/components/parameters/SchemaColumnOpt'
+      responses:
+        '200':
+          description: 통계(`stats`)와 pandas 출력 모양의 표(`result` — 행 = 통계 이름, 열 = 대상 열)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PandasView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/schema/{table}/value_counts:
+    get:
+      tags: [data]
+      operationId: getSchemaValueCounts
+      summary: 값별 건수(pandas df[col].value_counts().head(top)) — jsonb 키(record.sensor_name)도 됨, NULL 제외
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/SchemaTable'
+        - $ref: '#/components/parameters/SchemaRunId'
+        - name: column
+          in: query
+          required: true
+          description: 열 이름 또는 jsonb 키(`record.sensor_name`)
+          schema:
+            type: string
+            pattern: '^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
+        - name: top
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: 값·count·proportion 표
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PandasView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/equipment/{equipmentId}/judgement:
+    get:
+      tags: [judgement]
+      operationId: getJudgement
+      summary: '[제안 경로] 설비 한 대의 최근 값 판정 결과(배너 7항목, FMC-F008-AC2)'
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/EquipmentId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 값 판정 결과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Judgement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/fmc/alerts:
+    get:
+      tags: [alert]
+      operationId: listAlerts
+      summary: 상태 전이 알람 목록(시각 내림차순, FSD-01 list_alerts)
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: equipment_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/IdToken'
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: until
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 알람 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, simulated]
+                properties:
+                  run_id:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Alert'
+                  simulated:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /healthz:
+    get:
+      tags: [ops]
+      operationId: fmcDataHealth
+      summary: 준비 상태(PostgreSQL 연결). FMC-F009-AC2 verify_dev 대상
+      responses:
+        '200':
+          description: 준비됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '404':
+          description: 경로 없음(잘못된 프로브 경로)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 준비 안 됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: api-gateway가 부여(에이전트 호출 시 에이전트가 전달)
+      schema:
+        type: string
+    EquipmentId:
+      name: equipmentId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/IdToken'
+      examples:
+        eqp03:
+          value: EQP-03
+    RunId:
+      name: run_id
+      in: query
+      required: false
+      description: 적재 실행 ID(bronze.*.run_id). 없으면 FMC_RUN_ID, 그것도 없으면 가장 최근 실행
+      schema:
+        type: string
+    Svid:
+      name: svid
+      in: query
+      required: true
+      description: 센서 SVID
+      schema:
+        type: integer
+        minimum: 0
+      examples:
+        htr_pv:
+          value: 1004
+    Mode:
+      name: mode
+      in: query
+      required: false
+      description: pre = 전처리 결과, raw = 원본(전처리 전 값과 제외·보정 표시)
+      schema:
+        type: string
+        enum: [pre, raw]
+        default: pre
+    Stat:
+      name: stat
+      in: query
+      required: false
+      description: 웨이퍼 요약값. 없으면 전처리 설정 summary의 첫 항목
+      schema:
+        $ref: '#/components/schemas/SummaryStat'
+    SchemaTable:
+      name: table
+      in: path
+      required: true
+      description: 스키마.표(허용 스키마 4개만, 목록에 있는 표만 — 없으면 404)
+      schema:
+        type: string
+        pattern: '^(bronze|silver|gold|ops)\.[a-z_][a-z0-9_]{0,62}$'
+      examples:
+        trace:
+          value: bronze.trace
+    SchemaRunId:
+      name: run_id
+      in: query
+      required: false
+      description: 적재 실행 ID. 기본 live. run_id 열이 없는 표는 무시(응답 run_id = null)
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'
+        default: live
+    SchemaColumnOpt:
+      name: column
+      in: query
+      required: false
+      description: 열 이름 또는 jsonb 키(`record.slot_no`). 없으면 숫자 열 전부
+      schema:
+        type: string
+        pattern: '^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$'
+  responses:
+    BadRequest:
+      description: 요청 형식 오류(code=BAD_REQUEST)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 설비 없음(code=NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: DB 사용 불가(code=UPSTREAM_ERROR)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    IdToken:
+      type: string
+      pattern: '^[A-Z0-9][A-Z0-9_-]*$'
+      description: 계약 v0.2 id_token(`산출물/services/fmc-simulator/contract/schema.yaml`)
+      examples: ['EQP-03']
+    HopState:
+      type: string
+      enum: [ok, delayed, down, unknown, pending]
+      description: |
+        트레이서 judge 상수. pending = 관측점 쪽 구간 신호 대기(보정 ①). unknown = 수신 기록 없음, 또는(W1-P3-06 K, Hop.state만)
+        원인 구간보다 설비 쪽 구간이라 판단할 수 없음(Hop.note='확인 불가(상류 끊김)').
+    EquipmentSummary:
+      type: object
+      required: [equipment_id, state, last_rx_age_s, worst_state, diagnosis]
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        state:
+          type: string
+          enum: [normal, delayed, down, anomaly, requal]
+          description: |
+            화면 상태(W1-P3-06). down·delayed = 경로 최악 구간, anomaly = 값 이상(판정 루프가 켜져 있으면 ops.alert의 마지막 VALUE 전이,
+            아니면 그 실행 값 판정), 그 밖 normal. requal(자동 재인증 중)은 열거값만 두고 아직 내지 않는다.
+        last_rx_age_s:
+          type: [number, 'null']
+          description: 판정 시각 − 마지막 수신(trace 또는 설비 구간 heartbeat)(초)
+        lot_id:
+          type: [string, 'null']
+        wafer_id:
+          type: [string, 'null']
+        recipe_id:
+          type: [string, 'null']
+        step_id:
+          type: [string, 'null']
+        chamber_id:
+          type: [string, 'null']
+        worst_state:
+          $ref: '#/components/schemas/HopState'
+        diagnosis:
+          $ref: '#/components/schemas/Diagnosis'
+        value_alarm:
+          type: boolean
+          description: 최근 값 판정 알람 여부(상세는 judgement)
+        states:
+          type: array
+          description: '0.3.0 — 지금 함께 있는 상태 전부(예: [down, anomaly]). 정상이면 [normal]. state는 이 중 가장 심한 것'
+          items:
+            type: string
+            enum: [normal, delayed, down, anomaly, requal]
+        value_anomalies:
+          type: array
+          description: 0.3.0 — 지금 이상인 값 계통 전부(짧은 형식, 상세는 judgement.anomalies). 심한 순
+          items:
+            $ref: '#/components/schemas/ValueAnomalyBrief'
+        path_faults:
+          type: array
+          description: 0.3.0 — 자기 상태가 ok 아닌 경로 구간 전부(경로 순서). 상세는 path.faults
+          items:
+            $ref: '#/components/schemas/PathFault'
+    ValueAnomalyBrief:
+      type: object
+      required: [group, label, svid, sensor, z, since]
+      description: 0.3.0 — 값 이상 계통 한 개 요약(표·배너 머리)
+      properties:
+        group:
+          $ref: '#/components/schemas/SensorGroup'
+        label:
+          type: string
+          description: 원인 분류(Classification.label)
+        svid:
+          type: integer
+        sensor:
+          type: string
+          description: 그 계통에서 가장 크게 벗어난 센서
+        z:
+          type: number
+        since:
+          type: string
+          format: date-time
+          description: 이 계통 이상이 시작된 시각(ok → anomaly 전이)
+    SensorGroup:
+      type: string
+      enum: [rf, gas, thermal, vacuum, oes]
+      description: |
+        0.3.0 — 센서 계통. 값 이상은 계통마다 따로 판정·추적한다(한 장비에 여러 계통 이상이 동시에 날 수 있음).
+        rf = HF_VRMS·HF_LOAD·HF_TUNE·RF_REF_POWER · gas = NH3_FLOW·SIH4_FLOW · thermal = HTR_PV·HTR_OUT ·
+        vacuum = CHAMBER_PRESSURE·APC_POS · oes = SPOES_N367 (센서 목록 = fmc-simulator config/live.yaml)
+    PathFault:
+      type: object
+      required: [hop_id, hop_kind, state, cause]
+      description: 0.3.0 — ok가 아닌 경로 구간 한 개
+      properties:
+        hop_id:
+          $ref: '#/components/schemas/IdToken'
+        hop_kind:
+          type: string
+          enum: [equipment, link, collector, sensor_controller]
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/HopState'
+        since:
+          type: [string, 'null']
+          format: date-time
+          description: 이 구간이 ok에서 벗어난 시각(모르면 null)
+        gap_s:
+          type: [number, 'null']
+        latency_s:
+          type: [number, 'null']
+          description: 최근 수신 지연(received − event, 5건 중앙값, 초)
+        expected_s:
+          type: [number, 'null']
+        owner:
+          type: string
+        cause:
+          type: boolean
+          description: 원인 구간(diagnosis.hop_id)이면 true
+        note:
+          type: [string, 'null']
+          description: "원인 구간보다 설비 쪽이면 '확인 불가(상류 끊김)'(원인 지연이면 '확인 불가(상류 지연)') — 이 구간 자체 이상인지 판단 불가. 그래도 목록에서 빼지 않는다"
+    PathStatus:
+      type: object
+      required: [equipment_id, as_of, hops, diagnosis, simulated]
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        as_of:
+          type: string
+          format: date-time
+        hops:
+          type: array
+          description: 경로 순서(설비 → 통신 → 수집기 → 그 뒤 단계)
+          items:
+            $ref: '#/components/schemas/Hop'
+        diagnosis:
+          $ref: '#/components/schemas/Diagnosis'
+        faults:
+          type: array
+          description: 0.3.0 — 자기 상태가 ok 아닌 구간 전부(경로 순서). 원인 구간 하나만이 아니라 지연·끊김·확인 불가 모두
+          items:
+            $ref: '#/components/schemas/PathFault'
+        simulated:
+          type: boolean
+    Hop:
+      type: object
+      required: [hop_id, hop_kind, state, last_seen, expected_s]
+      properties:
+        hop_id:
+          $ref: '#/components/schemas/IdToken'
+        hop_kind:
+          type: string
+          enum: [equipment, link, collector, sensor_controller]
+          description: 계약 v0.2 hop_kind
+        label:
+          type: string
+          examples: ['장비 PC']
+        state:
+          $ref: '#/components/schemas/HopState'
+        last_seen:
+          type: [string, 'null']
+          format: date-time
+          description: 마지막 수신 시각(received_ts). 한 번도 없으면 null
+        gap_s:
+          type: [number, 'null']
+          description: 판정 시각 - last_seen(초)
+        latency_s:
+          type: [number, 'null']
+          description: 0.3.0 — 최근 수신 지연(received_ts − event_ts) 최근 5건 중앙값(초). 기대 주기를 넘으면 delayed. 모르면 null
+        expected_s:
+          type: number
+          description: 기대 주기(expected_interval_s)
+        owner:
+          type: string
+          description: 담당(설비·네트워크·수집 서버) — FMC-F003-AC1의 '담당' 항목
+          examples: ['네트워크 담당']
+        note:
+          type: [string, 'null']
+          description: |
+            표시 보조(W1-P3-06 K). 원인 구간(diagnosis.hop_id, 수집기까지)보다 설비 쪽 구간이 지연·끊김으로 보이면 그 신호는 원인 구간을
+            지나 오므로 판단할 수 없다 → state=unknown, note='확인 불가(상류 끊김)'(시제품 E 표시).
+            0.3.0: 원인 구간이 지연(끊김 아님)이면 note='확인 불가(상류 지연)'. 그 밖 null.
+            판정·원인 지목·알람·EquipmentSummary.worst_state는 바꾸지 않는다.
+          examples: ['확인 불가(상류 끊김)', '확인 불가(상류 지연)']
+    Diagnosis:
+      type: object
+      required: [hop_id, state, message]
+      properties:
+        hop_id:
+          type: [string, 'null']
+          description: 원인 구간(FMC-F001-AC2). 이상 없으면 null
+        state:
+          $ref: '#/components/schemas/HopState'
+        message:
+          type: string
+          description: |
+            코드가 만든 진단 문장. LLM 실패·검수 2회 실패 시 답을 대신한다(FMC-F003-AC2).
+            '마지막 수신' 시각은 현장 시각(FMC_TZ_OFFSET_H, 기본 9 → KST)과 시간대 이름을 붙인다(W1-P3-06 O).
+            원인 구간 자체는 지연인데 그 구간을 지나 오는 설비 쪽 구간이 이미 끊김이면 state = down·'끊김 의심'으로 올려 표시한다
+            (장비 행 상태와 같게 — 판정 정본·ops.alert 전이는 원인 구간 자기 상태 그대로).
+          examples: ['EQP-03의 LINK-03(통신) 구간 끊김 의심(이 구간을 지나 오는 장비 신호 35초 없음). 마지막 수신 23:48:15(KST). 통신 담당 확인 필요.']
+        owner:
+          type: string
+    Judgement:
+      type: object
+      required: [equipment_id, as_of, alarm, simulated]
+      description: 배너 7항목(장비·원인 분류·센서·값·기대값·판정 규칙·권장 조치, FMC-F008-AC2)
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        as_of:
+          type: string
+          format: date-time
+        wafer_id:
+          type: [string, 'null']
+          description: 판정한 웨이퍼. 판정할 웨이퍼가 아직 없으면 null(0.2.0에서 null 허용 — 실데이터 스모크에서 발견)
+        alarm:
+          type: boolean
+        rule:
+          type: [string, 'null']
+          enum: [sigma5_single, sigma4_double, ewma, null]
+          description: 판정 규칙(FMC-F002-AC1·AC2)
+        sensors:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorDeviation'
+        classification:
+          $ref: '#/components/schemas/Classification'
+        recommended_action:
+          type: string
+        auto_requalify:
+          type: boolean
+          description: 원인이 챔버 상태가 아니면 항상 false(FMC-F002-AC5). 조치는 사람이 고른다
+        anomalies:
+          type: array
+          description: |
+            0.3.0 — 지금 이상인 값 계통 전부(심한 순: |z| 큰 것부터). 비어 있으면 값 이상 없음.
+            맨 앞 항목 = 위 단일 필드(rule·sensors·classification·recommended_action)와 같은 이상(하위 호환)
+          items:
+            $ref: '#/components/schemas/ValueAnomaly'
+        simulated:
+          type: boolean
+    SensorDeviation:
+      type: object
+      required: [svid, value, expected, z]
+      properties:
+        svid:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+        value:
+          type: number
+        expected:
+          type: number
+          description: 장비 기준선 + 기울기 × 세정 후 매수
+        z:
+          type: number
+    Classification:
+      type: object
+      required: [label, similarity]
+      properties:
+        label:
+          type: string
+          description: 원인 패턴 8종 중 하나, 유사도 0.6 미만이면 '분류 불가'(FMC-F002-AC3)
+        similarity:
+          type: number
+        is_chamber_state:
+          type: boolean
+    Alert:
+      type: object
+      required: [alert_id, equipment_id, from_state, to_state, at_ts, message]
+      description: |
+        ops.alert 한 행(FMC-F001-AC4 5항목 + 메시지). 값 이상 행(0.2.0)은 hop_id=VALUE, from/to = ok·anomaly,
+        kind=value, value_anomaly = 7항목(FMC-F008-AC2). DB의 message는 JSON이고 API는 사람 문장으로 풀어 준다.
+      properties:
+        kind:
+          type: string
+          enum: [path, value]
+        alert_id:
+          type: integer
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        hop_id:
+          type: [string, 'null']
+        from_state:
+          type: string
+        to_state:
+          type: string
+        at_ts:
+          type: string
+          format: date-time
+        message:
+          type: string
+        value_anomaly:
+          $ref: '#/components/schemas/ValueAnomaly'
+    ValueAnomaly:
+      type: object
+      required: [equipment_id, classification, sensor, value, expected, rule, recommended_action]
+      description: 값 이상 배너 7항목 — 장비·원인 분류·센서·값·기대값·판정 규칙·권장 조치(FMC-F008-AC2)
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        classification:
+          $ref: '#/components/schemas/Classification'
+        sensor:
+          type: string
+        svid:
+          type: integer
+        value:
+          type: number
+        expected:
+          type: number
+        rule:
+          type: string
+          enum: [sigma5_single, sigma4_double, ewma, run]
+        recommended_action:
+          type: string
+        wafer_id:
+          type: string
+        chamber_id:
+          type: [string, 'null']
+        sensors:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorDeviation'
+        auto_requalify:
+          type: boolean
+        group:
+          $ref: '#/components/schemas/SensorGroup'
+        since:
+          type: [string, 'null']
+          format: date-time
+          description: 0.3.0 — 이 계통 이상 시작 시각
+        affected_wafers:
+          type: array
+          description: 0.3.0 — 이 계통 이상이 시작된 뒤 알람 난 웨이퍼(최근 50매 이내)
+          items:
+            type: string
+    Kpi:
+      type: object
+      required: [fp_rate, detection_rate, judged_wafers]
+      description: |
+        판정 루프가 켜져 있으면 루프 시작 뒤 누계(source=judge_loop). 루프가 꺼져 있으면 판정 웨이퍼 수만(source=computed).
+        정답 = fmc-live `/demo/state`의 값 이상 주입(path: 제외)을 루프가 이력으로 기억한 것(해제된 주입 포함).
+        fp_rate(오경보율) = 정답 '정상'인데 알람 난 웨이퍼 / 정답을 아는 판정 웨이퍼(정상 + 이상).
+        detection_rate(탐지율) = **주입 건 기준**(0.3.0, 2026-11-28) — 알람이 난 주입 건 / 끝난 주입 건.
+        정본 FMC-F002-AC4가 '이상 8종 각각 탐지율'이라 건 단위가 맞다. 웨이퍼 단위로 세면 드리프트가 커지기 전 구간이
+        전부 미탐지로 잡혀 정상 동작이 낮은 탐지율로 보인다(FMC-F008-AC5 — 값 이상은 서서히 진행).
+        detect_delay_wafers_p50 = 주입부터 그 건의 첫 알람까지 걸린 웨이퍼 수의 중앙값(FDC 탐지 지연).
+        정답 모름(unknown_truth_wafers, 비율에서 뺌) = fmc-live를 못 읽은 주기, 해제 시각 근처·해제 뒤 30초 안에 시작한 웨이퍼.
+      properties:
+        fp_rate:
+          type: [number, 'null']
+        detection_rate:
+          type: [number, 'null']
+        injected_events:
+          type: integer
+          description: 0.3.0 — 정답을 아는 주입 건 수(해제된 것 포함)
+        detected_events:
+          type: integer
+          description: 0.3.0 — 그중 알람이 난 건 수
+        detect_delay_wafers_p50:
+          type: [number, 'null']
+          description: 0.3.0 — 주입 → 첫 알람 웨이퍼 수 중앙값(모르면 null)
+        judged_wafers:
+          type: integer
+        alarm_wafers:
+          type: integer
+        unknown_truth_wafers:
+          type: integer
+        source:
+          type: string
+          enum: [judge_loop, computed]
+        since:
+          type: [string, 'null']
+    LineSummary:
+      type: object
+      required: [as_of, equipment_total, normal, delayed, down, anomaly, freshness_max_s, alarms_today, kpi, simulated]
+      properties:
+        as_of:
+          type: string
+          format: date-time
+        run_id:
+          type: [string, 'null']
+        equipment_total:
+          type: integer
+        normal:
+          type: integer
+        delayed:
+          type: integer
+        down:
+          type: integer
+        anomaly:
+          type: integer
+        freshness_max_s:
+          type: [number, 'null']
+          description: 장비 중 가장 오래된 마지막 수신 경과(초)
+        alarms_today:
+          type: integer
+          description: 오늘(UTC+9 하루) ops.alert 행 수
+        faults_total:
+          type: integer
+          description: 0.3.0 — 지금 라인 전체의 이상 건수(값 이상 계통 + ok 아닌 경로 구간, 장비 여러 대·한 장비 여러 건 모두 합)
+        kpi:
+          $ref: '#/components/schemas/Kpi'
+        simulated:
+          type: boolean
+    EquipmentSnapshot:
+      type: object
+      required: [equipment_id, state, step_id, wafer_id, lot_id, as_of, sensors, simulated]
+      description: 장비 1대 지금 상태 + 센서별 최근 값(W1-P3-06 K). 판정 루프 스냅숏과 같은 판정 시각(as_of)
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        run_id:
+          type: string
+        state:
+          type: string
+          enum: [normal, delayed, down, anomaly, requal]
+          description: EquipmentSummary.state와 같은 값
+        step_id:
+          type: [string, 'null']
+        wafer_id:
+          type: [string, 'null']
+        lot_id:
+          type: [string, 'null']
+        wafers_since_clean:
+          type: [integer, 'null']
+          description: 가장 최근 표본 웨이퍼의 세정 후 매수(expected 계산에 씀)
+        as_of:
+          type: string
+          format: date-time
+        sensors:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorSnapshot'
+        simulated:
+          type: boolean
+    SensorSnapshot:
+      type: object
+      required: [svid, sensor_name, unit, value, expected, state, last_ts]
+      properties:
+        svid:
+          type: integer
+        sensor_name:
+          type: string
+        unit:
+          type: [string, 'null']
+        value:
+          type: [number, 'null']
+          description: 가장 최근 표본 값(최근 120초 안에 없으면 null)
+        expected:
+          type: [number, 'null']
+          description: DEP 단계 웨이퍼 평균의 기대값(FDC 항목만, 아니면 null)
+        state:
+          type: string
+          enum: [normal, anomaly, missing]
+        last_ts:
+          type: [string, 'null']
+          format: date-time
+          description: 그 표본의 event_ts
+    Sensor:
+      type: object
+      required: [svid, sensor_name, unit, sampling_hz, fdc_item]
+      properties:
+        svid:
+          type: integer
+        sensor_name:
+          type: string
+        unit:
+          type: [string, 'null']
+        sampling_hz:
+          type: [number, 'null']
+          description: 최근 2분 (웨이퍼, Step)마다 (표본 수 − 1) / (끝 − 첫 표본 시각)의 중앙값
+        fdc_item:
+          type: boolean
+          description: 값 판정 대상 센서(value_model 11개)인가
+    SummaryStat:
+      type: string
+      enum: [mean, max, min, slope]
+    Baseline:
+      type: object
+      required: [mean, sigma, ucl, lcl, learned_from_wafers]
+      properties:
+        mean:
+          type: number
+        sigma:
+          type: number
+        ucl:
+          type: number
+          description: mean + 3σ
+        lcl:
+          type: number
+          description: mean − 3σ
+        learned_from_wafers:
+          type: integer
+        slope_per_wafer:
+          type: number
+          description: 세정 후 매수 1매당 정상 변화(기준선 웨이퍼에서 배움, 못 배우면 0)
+        since_ref:
+          type: [number, 'null']
+          description: mean·ucl·lcl이 가리키는 세정 후 매수(기준선 웨이퍼 평균)
+    TrendPoint:
+      type: object
+      required: [wafer_id, ts, value, flagged, rule]
+      properties:
+        wafer_id:
+          type: string
+        lot_id:
+          type: [string, 'null']
+        chamber_id:
+          type: [string, 'null']
+        wafers_since_clean:
+          type: [integer, 'null']
+        ts:
+          type: string
+          format: date-time
+          description: 웨이퍼 첫 표본 시각(event_ts)
+        value:
+          type: [number, 'null']
+        expected:
+          type: [number, 'null']
+        ucl:
+          type: [number, 'null']
+        lcl:
+          type: [number, 'null']
+        z:
+          type: [number, 'null']
+        flagged:
+          type: boolean
+        rule:
+          type: [string, 'null']
+          enum: [sigma5_single, run3_sigma3, sigma4_double, ewma, run, null]
+          description: |
+            적색 규칙. 추세 자체 규칙: |z| ≥ 5 1매(sigma5_single), 3매 연속 같은 쪽 |z| > 3(run3_sigma3).
+            그 밖에 판정 루프가 이 센서로 알람 낸 웨이퍼는 루프 규칙 이름(sigma5_single·sigma4_double·ewma·run)으로 적색 —
+            배너·장비 행과 같은 판정(W1-P3-06 O). z·띠의 기준선 = 정상 웨이퍼 25매(루프 알람·주입·튀는 값 제외, Trend.baseline).
+    Trend:
+      type: object
+      required: [equipment_id, svid, sensor_name, unit, stat, mode, baseline, points, simulated]
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        run_id:
+          type: string
+        as_of:
+          type: string
+          format: date-time
+        svid:
+          type: integer
+        sensor_name:
+          type: [string, 'null']
+        unit:
+          type: [string, 'null']
+        stat:
+          $ref: '#/components/schemas/SummaryStat'
+        mode:
+          type: string
+          enum: [pre, raw]
+        baseline:
+          description: 기준선 웨이퍼가 절반(최소 3매)도 안 모였으면 null
+          oneOf:
+            - $ref: '#/components/schemas/Baseline'
+            - type: 'null'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrendPoint'
+        baseline_points:
+          type: array
+          description: 기준선을 배운 웨이퍼(정상 구간 겹쳐 보기, FMC-F008-AC4)
+          items:
+            type: object
+            properties:
+              wafer_id:
+                type: string
+              ts:
+                type: string
+                format: date-time
+              value:
+                type: [number, 'null']
+              wafers_since_clean:
+                type: [integer, 'null']
+        config:
+          $ref: '#/components/schemas/PreprocessConfig'
+        simulated:
+          type: boolean
+    TracePoint:
+      type: object
+      required: [ts, value, step_id, status, reason]
+      properties:
+        ts:
+          type: string
+          format: date-time
+        value:
+          type: [number, 'null']
+        step_id:
+          type: string
+        status:
+          type: string
+          enum: [kept, excluded, filled]
+        reason:
+          type: [string, 'null']
+          examples: ['안정화 구간(Step 시작 후 3초 안)']
+    WaferTrace:
+      type: object
+      required: [equipment_id, wafer_id, svid, unit, mode, steps, points, simulated]
+      properties:
+        equipment_id:
+          $ref: '#/components/schemas/IdToken'
+        wafer_id:
+          type: string
+        run_id:
+          type: string
+        svid:
+          type: integer
+        sensor_name:
+          type: [string, 'null']
+        unit:
+          type: [string, 'null']
+        mode:
+          type: string
+          enum: [pre, raw]
+        steps:
+          type: array
+          items:
+            type: object
+            required: [step_id, start_ts, end_ts]
+            properties:
+              step_id:
+                type: string
+              start_ts:
+                type: string
+                format: date-time
+              end_ts:
+                type: string
+                format: date-time
+              selected:
+                type: boolean
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/TracePoint'
+        counts:
+          type: object
+          properties:
+            kept:
+              type: integer
+            excluded:
+              type: integer
+            filled:
+              type: integer
+        summary:
+          type: object
+          description: pre(전처리 결과)·raw(원본 전부)의 mean·max·min·slope
+          properties:
+            pre:
+              type: object
+              additionalProperties:
+                type: [number, 'null']
+            raw:
+              type: object
+              additionalProperties:
+                type: [number, 'null']
+        config:
+          $ref: '#/components/schemas/PreprocessConfig'
+        simulated:
+          type: boolean
+    Tttm:
+      type: object
+      required: [svid, stat, items, simulated]
+      properties:
+        run_id:
+          type: string
+        as_of:
+          type: string
+          format: date-time
+        svid:
+          type: integer
+        stat:
+          $ref: '#/components/schemas/SummaryStat'
+        grand_mean:
+          type: [number, 'null']
+        pooled_sigma:
+          type: [number, 'null']
+          description: 장비 안 잔차 표준편차(세정 후 매수 보정 뒤, 장비 합침). 평균 요약값이면 센서 공칭 σ 아래로 내려가지 않음
+        slope_per_wafer:
+          type: [number, 'null']
+          description: 공통 기울기(장비 안 회귀 값 ~ 세정 후 매수, 장비 합침) — 세정 주기 위치 차이를 빼는 데 씀
+        since_ref:
+          type: [number, 'null']
+          description: 보정 기준 세정 후 매수(전체 웨이퍼 평균)
+        rule:
+          type: object
+          description: 매칭 점검 규칙 — |delta_sigma| ≥ k_sigma, 그 장비 n_wafers ≥ min_wafers, 비교 장비(자기 포함) ≥ min_equipment
+          properties:
+            k_sigma:
+              type: number
+            min_wafers:
+              type: integer
+            min_equipment:
+              type: integer
+        items:
+          type: array
+          items:
+            type: object
+            required: [equipment_id, mean, delta_sigma]
+            properties:
+              equipment_id:
+                $ref: '#/components/schemas/IdToken'
+              mean:
+                type: [number, 'null']
+                description: 최근 웨이퍼 평균을 세정 후 매수 since_ref 자리로 보정한 값(루프 알람·주입 웨이퍼 제외)
+              raw_mean:
+                type: [number, 'null']
+                description: 보정 전 평균
+              delta_sigma:
+                type: [number, 'null']
+                description: (장비 보정 평균 − 나머지 장비 보정 평균의 평균) / pooled_sigma
+              matching_check:
+                type: boolean
+                description: 매칭 점검 대상(rule 참고). 화면 '매칭 점검' 글자
+
+              sigma:
+                type: [number, 'null']
+              n_wafers:
+                type: integer
+        simulated:
+          type: boolean
+    PreprocessConfig:
+      type: object
+      description: 전처리 설정(W1-P3-06 §6). 기본값 = 전체 Step·3초·±4σ·보간·1 Hz·평균
+      properties:
+        steps:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          examples: [['STABILIZE', 'DEP', 'PURGE', 'PUMP']]
+        settle_s:
+          type: number
+          minimum: 0
+          maximum: 600
+          description: 각 Step 시작 뒤 제외할 초
+        outlier:
+          type: object
+          properties:
+            method:
+              type: string
+              enum: [sigma, iqr, none]
+            k:
+              type: number
+              exclusiveMinimum: 0
+              maximum: 20
+        missing:
+          type: string
+          enum: [interpolate, drop]
+        resample_hz:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          maximum: 100
+          description: null이면 리샘플 안 함
+        summary:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SummaryStat'
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+          readOnly: true
+    SqlResult:
+      type: object
+      required: [columns, rows, row_count, truncated, elapsed_ms, executed_sql]
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
+        row_count:
+          type: integer
+        truncated:
+          type: boolean
+          description: 1,000행을 넘어 잘림
+        elapsed_ms:
+          type: number
+        executed_sql:
+          type: string
+          description: 검사기가 다시 만든 실제 실행 SQL(없던 LIMIT 1000이 붙을 수 있음)
+        limit_added:
+          type: boolean
+    SqlExample:
+      type: object
+      required: [id, kind, text]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [sql, question]
+        title:
+          type: [string, 'null']
+        text:
+          type: string
+        purpose:
+          type: [string, 'null']
+          description: 무엇을 확인하나
+        practice_note:
+          type: [string, 'null']
+          description: 실무에서 언제 쓰나
+    SchemaCatalog:
+      type: object
+      required: [run_id, tables, empty_schemas, allowed_schemas, executed_sql, pandas, simulated]
+      properties:
+        run_id:
+          type: string
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchemaTable'
+        empty_schemas:
+          type: array
+          description: 표가 없는 허용 스키마(silver·gold — 갭 G-1)
+          items:
+            type: string
+        allowed_schemas:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          properties:
+            role:
+              type: string
+            max_rows:
+              type: integer
+            timeout_s:
+              type: integer
+        executed_sql:
+          type: string
+          description: run_rows를 센 SQL(SQL 창에서 그대로 실행 가능)
+        catalog_sql:
+          type: string
+          description: 열 목록 SQL(information_schema — SQL 창 검사기는 이 스키마를 막는다)
+        pandas:
+          type: string
+        mssql_oracle_note:
+          type: [string, 'null']
+        meta_elapsed_ms:
+          type: number
+        simulated:
+          type: boolean
+          const: true
+    SchemaTable:
+      type: object
+      required: [name, schema, table, kind, columns, jsonb_keys, has_run_id]
+      properties:
+        name:
+          type: string
+          examples: ['bronze.trace']
+        schema:
+          type: string
+        table:
+          type: string
+        kind:
+          type: string
+          enum: [table, view]
+        description:
+          type: string
+        primary_key:
+          type: array
+          items:
+            type: string
+        approx_rows:
+          type: [integer, 'null']
+          description: pg_class.reltuples(전체 run, 추정). ANALYZE 전이면 null
+        run_rows:
+          type: [integer, 'null']
+          description: run_id 필터 정확한 행 수. run_id 열이 없으면 null
+        time_column:
+          type: [string, 'null']
+          description: head 정렬 열
+        has_run_id:
+          type: boolean
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchemaColumn'
+        jsonb_keys:
+          type: object
+          description: jsonb 열 이름 → 키 목록
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/JsonbKey'
+    SchemaColumn:
+      type: object
+      required: [name, type, dtype, kind, nullable]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: PostgreSQL 타입(information_schema.columns.data_type)
+        dtype:
+          type: string
+          description: pandas dtype(읽었을 때)
+        kind:
+          type: string
+          enum: [numeric, text, datetime, json]
+        nullable:
+          type: boolean
+        description:
+          type: string
+        example: {}
+    JsonbKey:
+      type: object
+      required: [key, path, type, kind, sql]
+      properties:
+        key:
+          type: string
+        path:
+          type: string
+          description: head·describe·value_counts에 쓰는 열 이름(`record.sensor_name`)
+        type:
+          type: string
+          description: jsonb_typeof(string·number·boolean·object·array·mixed·null)
+        dtype:
+          type: string
+        kind:
+          type: string
+          enum: [numeric, text, json]
+        example: {}
+        description:
+          type: string
+        seen_in_recent:
+          type: integer
+          description: 최신 200행 표본 중 이 키가 있던 행 수
+        in_catalog:
+          type: boolean
+        sql:
+          type: string
+          description: SQL에서 꺼내는 식(`record ->> 'sensor_name'`)
+    PandasView:
+      type: object
+      required: [table, run_id, result, row_count, truncated, elapsed_ms, executed_sql, pandas, mssql_oracle_note, simulated]
+      description: head·info·describe·value_counts 공통 응답. 결과 표 + 실제 실행 SQL + 같은 pandas 코드 + MSSQL·Oracle 문법 차이
+      properties:
+        table:
+          type: string
+        run_id:
+          type: [string, 'null']
+        result:
+          type: object
+          required: [columns, rows]
+          properties:
+            columns:
+              type: array
+              items:
+                type: string
+            rows:
+              type: array
+              items:
+                type: array
+                items: {}
+        row_count:
+          type: integer
+        truncated:
+          type: boolean
+        elapsed_ms:
+          type: number
+        executed_sql:
+          type: string
+          description: 검사기가 다시 만든 실제 실행 SQL(fmc_ro, 5초, 1,000행)
+        pandas:
+          type: string
+          description: 같은 결과를 내는 pandas 코드(읽기 줄 + 연산 줄)
+        mssql_oracle_note:
+          type: [string, 'null']
+        simulated:
+          type: boolean
+          const: true
+        n:
+          type: integer
+        window_s:
+          type: [integer, 'null']
+          description: head — 큰 표(추정 5만 행 이상)는 최근 120초 창을 먼저 본다(인덱스 사용). 창에 n행이 없으면 null(창 없이 다시 실행)
+        flattened:
+          type: array
+          description: head — 열로 펼친 jsonb 키
+          items:
+            type: string
+        rows_total:
+          type: integer
+          description: info — 전체 행 수
+        columns_info:
+          type: array
+          description: info — 열별 Non-Null·Null·dtype
+          items:
+            type: object
+            required: [column, source, pg_type, dtype, non_null, 'null']
+            properties:
+              column:
+                type: string
+              source:
+                type: string
+                enum: [column, jsonb]
+              pg_type:
+                type: string
+              dtype:
+                type: string
+              non_null:
+                type: integer
+              'null':
+                type: integer
+        column:
+          type: [string, 'null']
+        kind:
+          type: string
+          enum: [numeric, text, datetime]
+        stats:
+          type: array
+          description: describe — 열마다 통계
+          items:
+            type: object
+            required: [column]
+            properties:
+              column:
+                type: string
+        top:
+          type: integer
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          enum: [BAD_REQUEST, NOT_FOUND, UPSTREAM_ERROR, INTERNAL, SQL_REJECTED, SQL_ERROR, SQL_TIMEOUT]
+        message:
+          type: string
+        request_id:
+          type: string
+        reason:
+          type: string
+          description: SQL_* 일 때 거절·실패 사유
+        check:
+          type: string
+          description: SQL_REJECTED일 때 검사 항목(NOT_SELECT·MULTI_STATEMENT·WRITE_OR_DDL·OUT_OF_SCHEMA·LIMIT·FORBIDDEN_FUNCTION 등)
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        checks:
+          type: object
+          additionalProperties:
+            type: string

@@ -1,0 +1,87 @@
+event:agent
+data:{"type": "agent", "node": "router", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "router", "status": "end", "detail": "intent=F2 llm[F1=0.00,F2=0.90,F3=0.00] 가드: 단서 ['F2'] slots={\"equipment_id\": \"EQP-03\"}"}
+
+event:agent
+data:{"type": "agent", "node": "nl2sql_agent", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "nl2sql_agent", "status": "end", "detail": "SQL 실행 1행 (DB 1회, 설명 LLM): SELECT COUNT(*) FROM ops.alert WHERE equipment_id = 'EQP-03' LIMIT 1000"}
+
+event:agent
+data:{"type": "agent", "node": "critic", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "critic", "status": "end", "detail": "F2 통과(되돌림 0회)"}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "start"}
+
+event:citation
+data:{"type": "citation", "id": "query#1", "source_type": "query", "title": "읽기 전용 SQL 결과(fmc_ro)", "snippet": "{\"columns\": [\"count\"], \"rows\": [[6]], \"row_count\": 1}", "score": null}
+
+event:token
+data:{"type": "token", "text": "EQP-03 "}
+
+event:token
+data:{"type": "token", "text": "알람은 "}
+
+event:token
+data:{"type": "token", "text": "6건입니다.\n\n"}
+
+event:token
+data:{"type": "token", "text": "조회 "}
+
+event:token
+data:{"type": "token", "text": "결과(1행):\n"}
+
+event:token
+data:{"type": "token", "text": "count\n"}
+
+event:token
+data:{"type": "token", "text": "6\n\n"}
+
+event:token
+data:{"type": "token", "text": "실행한 "}
+
+event:token
+data:{"type": "token", "text": "SQL:\n"}
+
+event:token
+data:{"type": "token", "text": "SELECT "}
+
+event:token
+data:{"type": "token", "text": "COUNT(*) "}
+
+event:token
+data:{"type": "token", "text": "FROM "}
+
+event:token
+data:{"type": "token", "text": "ops.alert "}
+
+event:token
+data:{"type": "token", "text": "WHERE "}
+
+event:token
+data:{"type": "token", "text": "equipment_id "}
+
+event:token
+data:{"type": "token", "text": "= "}
+
+event:token
+data:{"type": "token", "text": "'EQP-03' "}
+
+event:token
+data:{"type": "token", "text": "LIMIT "}
+
+event:token
+data:{"type": "token", "text": "1000"}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "end", "detail": "citation 1건, 글자 119, needs_review=False, refusal=None"}
+
+event:done
+data:{"type":"done","route":["router","nl2sql_agent","critic","responder"],"needs_review":false,"refusal":null,"sql":"SELECT COUNT(*) FROM ops.alert WHERE equipment_id = 'EQP-03' LIMIT 1000","simulated":true,"latency_ms":{"total":4289,"ttft":4282},"conversation_id":"c81f30ac-8799-4fed-944e-20ac09e437e5","message_id":"2d1d29c1-e511-45ea-8c7e-8a97b6529aac"}
+

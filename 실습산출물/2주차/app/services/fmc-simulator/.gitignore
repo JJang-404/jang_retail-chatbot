@@ -1,0 +1,2 @@
+# 생성 결과 — uv run fmc-sim --config config/sample.yaml --out sample 로 다시 만든다(seed 42, 결정적). 원본 산출물/services/fmc-simulator/sample 과 같은 내용
+sample/

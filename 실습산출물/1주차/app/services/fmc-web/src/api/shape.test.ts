@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { api } from './index'
-import { items, normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normSensors, normTrend, normTttm, shortWafer } from './shape'
+import { items, normAlerts, normEquipment, normExamples, normJudgement, normLineSummary, normLogs, normSensors, normTrend, normTttm, shortWafer } from './shape'
 import { delayWafers, detectEvents } from './labels'
 import { toPathStatus } from './real/adapt'
 import type { Trend } from './types'
@@ -143,5 +143,35 @@ describe('동시 다발 필드(fmc-data 0.3.0)와 이전 서버 대체', () => {
     expect(old.faults!.map((f) => [f.hop_id, f.state, f.cause, f.owner, f.gap_s])).toEqual([['EQP-03', 'unknown', false, '설비 담당', null], ['LINK-03', 'comm', true, '네트워크 담당', 91]])
     const now = toPathStatus({ equipment_id: 'EQP-03', as_of: 't', hops, diagnosis, simulated: true, faults: [{ hop_id: 'LINK-03', hop_kind: 'link', state: 'down', since: 's', cause: true, owner: '네트워크 담당' }] })
     expect(now.faults).toEqual([{ hop_id: 'LINK-03', hop_kind: 'link', label: 'LINK-03', state: 'comm', since: 's', gap_s: null, expected_s: null, owner: '네트워크 담당', cause: true, note: null }])
+  })
+})
+
+describe('수집 로그 normLogs(계약 0.3.0 listLogs) — W1-P3-06 T 2', () => {
+  it('{items, truncated, simulated} 봉투를 그대로, 모르는 종류·심각도는 trace·info, detail 이 객체가 아니면 null', () => {
+    const r = normLogs({
+      truncated: true,
+      simulated: false,
+      items: [
+        { ts: '2026-11-28T06:00:00Z', source: 'alert', level: 'alarm', equipment_id: 'EQP-03', hop_id: 'LINK-03', text: 'ok → down', detail: { to_state: 'down' } },
+        { ts: '2026-11-28T05:59:00Z', source: '없는종류', level: '없는심각도', equipment_id: 'EQP-01', text: 'x', detail: 'nope' },
+      ],
+    }, 300)
+    expect([r.truncated, r.simulated, r.items.length]).toEqual([true, false, 2])
+    expect(r.items[0]).toMatchObject({ source: 'alert', level: 'alarm', hop_id: 'LINK-03', wafer_id: null })
+    expect(r.items[1]).toMatchObject({ source: 'trace', level: 'info', hop_id: null, detail: null })
+  })
+  it('맨 배열만 주는 서버: limit 만큼 왔으면 truncated', () => {
+    const one = [{ ts: 't', source: 'trace', level: 'info', equipment_id: 'EQP-01', text: 'x' }]
+    expect(normLogs(one, 1).truncated).toBe(true)
+    expect(normLogs(one, 2).truncated).toBe(false)
+  })
+  it('목업도 같은 모양 — 최대 300줄, 장비·종류 거르기가 먹는다', async () => {
+    const all = await api.logs({ limit: 300 })
+    expect(all.items).toHaveLength(300)
+    expect(all.truncated).toBe(true)
+    const one = await api.logs({ limit: 300, equipment_id: 'EQP-04', source: 'heartbeat' })
+    expect(one.items.length).toBeGreaterThan(0)
+    expect(one.items.every((l) => l.equipment_id === 'EQP-04' && l.source === 'heartbeat')).toBe(true)
+    expect(one.truncated).toBe(false)
   })
 })

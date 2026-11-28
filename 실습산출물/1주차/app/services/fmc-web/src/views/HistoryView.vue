@@ -10,6 +10,7 @@ import type { AlertRow, LiveAlert } from '@/api/types'
 import { useMonitorStore } from '@/stores/monitor'
 import Splitter from '@/components/Splitter.vue'
 import ResetSizes from '@/components/ResetSizes.vue'
+import ScopeBar from '@/components/ScopeBar.vue'
 import { useSizes } from '@/composables/useResize'
 import { useWidth } from '@/composables/useWidth'
 
@@ -37,11 +38,8 @@ const toRow = (a: LiveAlert): AlertRow => ({
 })
 const rows = computed<AlertRow[]>(() => mon.alerts.map(toRow))
 const kind = ref<'all' | AlertRow['kind']>('all')
-const eq = ref('all')
 const selectedId = ref<number>(0)
 const loadError = computed(() => mon.loadError)
-// 고른 행이 없으면 가장 최근 행
-watch(rows, (rs) => { if (!rs.some((r) => r.alert_id === selectedId.value) && rs[0]) selectedId.value = rs[0].alert_id }, { immediate: true })
 if (!mon.lastLoaded) void mon.load()
 
 const KINDS = [
@@ -51,9 +49,25 @@ const KINDS = [
   { id: 'requal', label: '재인증' },
 ] as const
 
-const shown = computed(() => rows.value.filter((r) => (kind.value === 'all' || r.kind === kind.value) && (eq.value === 'all' || r.equipment_id === eq.value)))
-const equipmentIds = computed(() => [...new Set(rows.value.map((r) => r.equipment_id))].sort())
-const sel = computed(() => rows.value.find((r) => r.alert_id === selectedId.value))
+/**
+ * 전체 ↔ 장비별(W1-P3-06 T 3): 장비 필터는 스토어 하나(mon.scopeEq) — 모니터링·로그와 같은 장비를 본다.
+ * 장비별 기록 수는 종류 거르기까지 반영해 센다(그 조건에서 볼 것이 없으면 선택 상자에도 '기록 없음').
+ */
+const byKind = computed(() => rows.value.filter((r) => kind.value === 'all' || r.kind === kind.value))
+const shown = computed(() => byKind.value.filter((r) => !mon.scopeEq || r.equipment_id === mon.scopeEq))
+const counts = computed<Record<string, number>>(() => {
+  const m: Record<string, number> = {}
+  for (const r of byKind.value) m[r.equipment_id] = (m[r.equipment_id] ?? 0) + 1
+  return m
+})
+/** 전체 보기에서 한 줄을 누르면 그 장비로 좁힌다(되돌아오는 길은 ScopeBar 상위 경로) */
+function openRow(r: AlertRow) {
+  selectedId.value = r.alert_id
+  if (!mon.scopeEq) mon.selectUnit(r.equipment_id)
+}
+// 고른 행이 보이는 목록에 없으면 그 목록의 가장 최근 행(장비를 바꾸면 상세도 그 장비 것으로)
+watch(shown, (rs) => { if (!rs.some((r) => r.alert_id === selectedId.value)) selectedId.value = rs[0]?.alert_id ?? 0 }, { immediate: true })
+const sel = computed(() => shown.value.find((r) => r.alert_id === selectedId.value))
 const timeline = computed(() =>
   sel.value
     ? rows.value
@@ -89,12 +103,7 @@ function tagClass(s: string) {
       <div class="seg" data-testid="history-filter">
         <button v-for="k in KINDS" :key="k.id" :class="{ on: kind === k.id }" @click="kind = k.id">{{ k.label }}</button>
       </div>
-      <label>설비
-        <select v-model="eq" data-testid="history-equipment">
-          <option value="all">전체</option>
-          <option v-for="e in equipmentIds" :key="e" :value="e">{{ e }}</option>
-        </select>
-      </label>
+      <ScopeBar id="history" :counts="counts" />
       <ResetSizes :prefix="SIZES" />
       <div class="summary" data-testid="history-summary">
         전체 {{ summary.total }}건 · 경로 {{ summary.path }} · 값 이상 {{ summary.value }} · 재인증 {{ summary.requal }}
@@ -105,7 +114,7 @@ function tagClass(s: string) {
 
     <div class="grid-pad pane-scroll"><div class="grid" :style="{ gridTemplateColumns: `minmax(${TABLE_MIN}px, 1fr) 10px ${detailW}px`, minWidth: `${detailW + 10 + TABLE_MIN}px` }">
       <section class="panel box-scroll">
-        <h2>상태 전이 이력 <span class="muted small h-note">최근 순 · 행 선택 → 오른쪽 상세</span></h2>
+        <h2>상태 전이 이력 <span class="muted small h-note">{{ mon.scopeEq ? `${mon.scopeEq} · ${shown.length}건` : `전체 8대 · ${shown.length}건` }} · 최근 순 · 행 선택 → 오른쪽 상세{{ mon.scopeEq ? '' : '(그 장비로 좁힘)' }}</span></h2>
         <p v-if="tblScrolls" class="small muted scroll-hint" data-testid="history-scroll-hint">표가 칸보다 넓음 — 표를 옆으로 밀거나 가운데 분할선을 끌어 넓히기</p>
         <div ref="tblBox" class="tbl-scroll">
         <table ref="tblEl" class="grid-table" data-testid="history-table">
@@ -119,7 +128,7 @@ function tagClass(s: string) {
               data-testid="history-row"
               :data-state="rowState(r)"
               :class="{ sel: r.alert_id === selectedId }"
-              @click="selectedId = r.alert_id"
+              @click="openRow(r)"
             >
               <td class="t">{{ fmt(r.at_ts) }}</td>
               <td><strong>{{ r.equipment_id }}</strong></td>
@@ -132,6 +141,8 @@ function tagClass(s: string) {
               <td class="act">{{ r.action }}</td>
               <td class="act own">{{ r.owner }}</td>
             </tr>
+            <!-- 기록이 없는 장비도 선택 상자에 나온다(T 3) → 고르면 빈 표가 아니라 '기록 없음' -->
+            <tr v-if="!shown.length"><td colspan="7" class="none" data-testid="history-none">기록 없음 — {{ mon.scopeEq ? `${mon.scopeEq}는` : '이 조건에서는' }} 오늘 상태 전이가 없습니다{{ kind === 'all' ? '' : '(종류 거르기 적용 중)' }}</td></tr>
           </tbody>
         </table>
         </div>
@@ -139,7 +150,8 @@ function tagClass(s: string) {
 
       <Splitter v-model="detailW" axis="x" :sign="-1" :min="DETAIL_MIN" :max="DETAIL_MAX" :def="DETAIL_W" label="이력 표 | 상세 폭" testid="history-split" />
       <aside class="panel detail box-scroll" data-testid="history-detail" :data-state="sel ? rowState(sel) : undefined">
-        <h2>상태 전이 #{{ sel?.alert_id }}</h2>
+        <h2>{{ sel ? `상태 전이 #${sel.alert_id}` : '상태 전이 상세' }}</h2>
+        <p v-if="!sel" class="muted" data-testid="history-detail-none">기록 없음 — 왼쪽에서 행을 고르면 상세가 나옵니다</p>
         <dl v-if="sel" class="kv">
           <dt>설비</dt><dd>{{ sel.equipment_id }}</dd>
           <dt>구간</dt><dd>{{ sel.hop_id ?? '— (값 이상)' }}</dd>
@@ -191,5 +203,6 @@ td.act.own { white-space: nowrap; min-width: 0; } /* 조치·담당은 낱말 �
 .tbl-scroll { overflow-x: auto; }
 .scroll-hint { margin: 0 0 4px; }
 td.msg { min-width: 14em; }
+td.none { color: var(--muted); white-space: normal; }
 tr[data-testid='history-row'] td:not(.msg):not(.act) { white-space: nowrap; }
 </style>

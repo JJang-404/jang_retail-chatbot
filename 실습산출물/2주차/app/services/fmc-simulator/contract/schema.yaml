@@ -1,0 +1,431 @@
+# FMC 설비 데이터 계약 — 기계 판독용 스키마
+# 사람용 설명: 산출물/최종/FMC/FMC_데이터계약.md (같은 버전을 함께 고친다)
+#
+# 형식: JSON Schema 2020-12를 YAML로 적은 것. 검사기: jsonschema(Draft202012Validator) + date-time 형식 검사.
+# 계약 버전: 0.2  (파일 이름에는 버전을 넣지 않는다 — 버전은 아래 x-contract-version과 레코드의 schema_version)
+#
+# 바꾸는 규칙(추가만 — 문서 §5):
+#   - 필드는 추가만 한다. 이름 바꾸기·삭제·타입 바꾸기·의미 바꾸기·필수로 올리기는 금지.
+#   - 새 필드는 선택(required에 넣지 않음)으로 들어오고, 그때 x-contract-version을 0.(n+1)로 올린다.
+#   - 생산자(시뮬레이터·변환기)는 자기 버전에 정의된 필드를 빠짐없이, 그 외 필드는 내지 않는다(테스트로 검사).
+#   - 소비자는 모르는 필드를 무시한다 — 그래서 아래 레코드 정의는 additionalProperties: true 다.
+#
+# 버전 기록(자세히는 문서 §11):
+#   0.1 2026-11-22 trace·heartbeat·manifest
+#   0.2 2026-11-25 (추가만) trace 선택 필드 wafers_since_clean·layer_no·trace_id·sample_no, 공통 선택 필드 received_ts_basis,
+#                  새 레코드 event(events.jsonl), hop_kind·hb_kind에 sensor_controller 추가,
+#                  manifest 이상 유형 step_shift·gain_decay·mfc_drift와 선택 필드 category. 0.1 레코드는 그대로 통과한다.
+
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "urn:fmc:contract:equipment-data"
+title: FMC 설비 데이터 계약
+x-contract-version: "0.2"
+description: >
+  설비 센서 값(trace), 구간 생존 신호(heartbeat), 설비 이벤트(event, v0.2)를 한 계약으로 정의한다.
+  최상위로 검사하면 record_type에 따라 trace_record·heartbeat_record·event_record로 검사한다.
+  manifest.json은 $defs/manifest로 따로 검사한다.
+
+oneOf:
+  - $ref: "#/$defs/trace_record"
+  - $ref: "#/$defs/heartbeat_record"
+  - $ref: "#/$defs/event_record"
+
+$defs:
+  # ---------- 공통 조각 ----------
+  id_token:
+    type: string
+    pattern: "^[A-Z0-9][A-Z0-9_-]*$"
+    description: 설비·수집기·구간 ID. 대문자·숫자·밑줄·하이픈.
+
+  utc_ms_timestamp:
+    type: string
+    format: date-time
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    description: UTC, 밀리초 3자리, 끝은 Z. 변환기는 원천 시각을 이 형식으로 바꿔 넣는다.
+
+  nullable_text:
+    type: [string, "null"]
+
+  source:
+    type: object
+    required: [kind, name, version, ref]
+    additionalProperties: true
+    properties:
+      kind:
+        type: string
+        enum: [simulator, converter]
+        description: simulator = 이 시뮬레이터, converter = 실데이터를 계약 형식으로 바꾼 변환기
+      name:
+        type: string
+        description: 생산자 이름(예 fmc-simulator, 변환기 이름)
+      version:
+        type: string
+        description: 생산자 버전
+      ref:
+        type: string
+        description: 같은 실행을 다시 찾는 참조(시뮬레이터는 "seed=<시드>;config=<설정 sha256 앞 12자리>")
+
+  common_fields:
+    description: 모든 레코드 종류가 함께 쓰는 필드
+    type: object
+    required:
+      - schema_version
+      - record_type
+      - collect_id
+      - equipment_id
+      - collector_id
+      - collector_seq
+      - event_ts
+      - sent_ts
+      - received_ts
+      - is_simulated
+      - source
+    properties:
+      schema_version:
+        type: string
+        pattern: "^0\\.[0-9]+$"
+        description: 레코드를 만든 계약 버전. 0.x는 모두 서로 읽을 수 있다(추가만 규칙).
+      record_type:
+        type: string
+        enum: [trace, heartbeat, event]
+        description: event는 v0.2에 추가
+      collect_id:
+        type: string
+        pattern: "^[A-Z0-9][A-Z0-9_-]*:[A-Z0-9][A-Z0-9_-]*:[0-9]{12}$"
+        description: >
+          수집 건 ID = "<equipment_id>:<collector_id>:<collector_seq 12자리>".
+          수집기가 받는 순간 붙인다. Bronze의 유일 키 — 같은 건을 다시 보내도(재시도) 같은 ID라 한 번만 적재된다.
+      equipment_id:
+        $ref: "#/$defs/id_token"
+      collector_id:
+        $ref: "#/$defs/id_token"
+        description: 받은 수집기(수집 경로의 COL 구간 ID)
+      collector_seq:
+        type: integer
+        minimum: 1
+        description: 수집기가 (수집기, 설비)마다 받은 순서대로 매기는 일련번호. 1부터, 빈 번호 없이 증가.
+      event_ts:
+        $ref: "#/$defs/utc_ms_timestamp"
+        description: 발생 시각 — 값이 생긴 시각, 보낸 쪽 시계(설비 레코드는 설비 시계)
+      sent_ts:
+        $ref: "#/$defs/utc_ms_timestamp"
+        description: 송신 시각 — 보낸 쪽 시계. event_ts와 같은 시계라 event_ts 이상이다.
+      received_ts:
+        $ref: "#/$defs/utc_ms_timestamp"
+        description: 수신 시각 — 수집기 시계. 지연·끊김 판정은 이 시각만 쓴다.
+      is_simulated:
+        type: boolean
+        description: 시뮬레이터가 만든 데이터면 true. 실데이터 변환기는 false.
+      source:
+        $ref: "#/$defs/source"
+      received_ts_basis:
+        type: string
+        enum: [collector, copied]
+        description: >
+          (v0.2 선택) received_ts가 무엇인지. collector = 수집기가 받은 순간 자기 시계로 찍은 시각 /
+          copied = 원천에 수신 시각이 없어 변환기가 event_ts를 그대로 복사함(이때 지연·끊김 판정에 쓰면 안 된다).
+          필드가 없으면(v0.1 레코드) collector로 본다.
+
+  # ---------- 센서 값 ----------
+  trace_record:
+    title: trace — 설비 센서 값 한 건(SVID 1개 × 시각 1개)
+    allOf:
+      - $ref: "#/$defs/common_fields"
+    type: object
+    additionalProperties: true
+    required:
+      - link_id
+      - chamber_id
+      - svid
+      - sensor_name
+      - value
+      - unit
+      - lot_id
+      - wafer_id
+      - slot_no
+      - recipe_id
+      - step_id
+      - step_no
+    properties:
+      record_type:
+        const: trace
+      link_id:
+        $ref: "#/$defs/id_token"
+        description: 지나온 통신 구간(수집 경로의 LINK 구간 ID)
+      chamber_id:
+        $ref: "#/$defs/id_token"
+      svid:
+        type: integer
+        minimum: 0
+        maximum: 4294967295
+        description: 상태 변수 ID(SECS/GEM SVID, U4 범위)
+      sensor_name:
+        type: string
+        minLength: 1
+        description: 표시 이름. 코드(svid) ↔ 이름 매핑의 정본은 카탈로그(이 레코드 값은 사본)
+      value:
+        type: [number, "null"]
+        description: 값. null = 설비가 값 없이 보고함(결측). 단위 변환은 하지 않는다(원천 단위 그대로).
+      unit:
+        type: string
+        minLength: 1
+      lot_id:
+        $ref: "#/$defs/nullable_text"
+      wafer_id:
+        $ref: "#/$defs/nullable_text"
+      slot_no:
+        type: [integer, "null"]
+        minimum: 1
+        maximum: 25
+        description: Lot 안 웨이퍼 자리(1~25)
+      recipe_id:
+        $ref: "#/$defs/nullable_text"
+      step_id:
+        $ref: "#/$defs/nullable_text"
+      step_no:
+        type: [integer, "null"]
+        minimum: 1
+      # --- v0.2 선택 필드 ---
+      wafers_since_clean:
+        type: [integer, "null"]
+        minimum: 0
+        description: >
+          (v0.2 선택) 이 챔버가 마지막 세정(Clean+Precoat) 뒤 처리한 웨이퍼 수 — 이 웨이퍼 앞까지(세정 직후 첫 장 = 0).
+          (설비, 챔버)마다 세고 Lot이 바뀌어도 이어진다. 세정 중 행·모를 때 null.
+      layer_no:
+        type: [integer, "null"]
+        minimum: 1
+        description: (v0.2 선택) 적층(스택) 공정의 층 번호. 원천에 있을 때만. 시뮬레이터는 null.
+      trace_id:
+        type: [string, integer, "null"]
+        description: (v0.2 선택) 수집 정의 번호 — SECS/GEM TRID(S2F23·S6F1). 원천에 없으면 null.
+      sample_no:
+        type: [integer, "null"]
+        minimum: 1
+        description: >
+          (v0.2 선택) 표본 번호 — SECS/GEM SMPLN. 같은 (설비, 챔버, trace_id) 안에서 1씩 는다.
+          빈 번호 = 빠진 표본(끊김 손실)을 셀 수 있다. 같은 시각의 SVID들은 같은 번호.
+
+  # ---------- 구간 생존 신호 ----------
+  heartbeat_record:
+    title: heartbeat — 수집 경로의 한 구간이 살아 있다는 신호 한 건
+    allOf:
+      - $ref: "#/$defs/common_fields"
+    type: object
+    additionalProperties: true
+    required:
+      - hop_id
+      - hop_kind
+      - hb_kind
+      - expected_interval_s
+    properties:
+      record_type:
+        const: heartbeat
+      hop_id:
+        $ref: "#/$defs/id_token"
+        description: 생존을 알린 구간 ID(수집 경로 메타데이터 hops[].id)
+      hop_kind:
+        type: string
+        enum: [equipment, link, collector, sensor_controller]
+        description: >
+          sensor_controller(v0.2) = 설비를 거치지 않고 FDC 서버로 직접 보내는 외부 센서 컨트롤러(예 SP-OES 컨트롤러 →
+          FDC 서버 Fault·인터록 경로, 수업 23일 11시 B-7 p.51). 시뮬레이터는 아직 내지 않는다.
+      hb_kind:
+        type: string
+        enum: [equipment_alive, linktest, collector_alive, sensor_controller_alive]
+        description: >
+          equipment_alive = 설비가 보낸 생존 신호(설비 시계, 통신 구간을 거쳐 옴) /
+          linktest = 수집기가 통신 연결을 시험한 왕복(수집기 시계) /
+          collector_alive = 수집기의 그 설비 담당 작업자 자기 신호(수집기 시계) /
+          sensor_controller_alive(v0.2) = 외부 센서 컨트롤러의 생존 신호(시뮬레이터는 아직 내지 않음)
+      expected_interval_s:
+        type: number
+        exclusiveMinimum: 0
+        description: 이 신호의 기대 주기(초). 판정 배수는 이 값에 곱한다.
+
+  # ---------- 설비 이벤트(v0.2) ----------
+  event_record:
+    title: event — 설비가 알린 상태 변화 한 건(Lot·Wafer 시작·끝, 세정·프리코트 시작·끝)
+    description: >
+      v0.2에 추가한 레코드 종류(events.jsonl). trace와 같이 설비 → 통신 → 수집기를 지난다.
+      SECS/GEM에서는 수집 이벤트(S6F11, CEID)에 해당한다.
+    allOf:
+      - $ref: "#/$defs/common_fields"
+    type: object
+    additionalProperties: true
+    required:
+      - link_id
+      - chamber_id
+      - event_kind
+      - ceid
+      - lot_id
+      - wafer_id
+      - slot_no
+      - recipe_id
+    properties:
+      record_type:
+        const: event
+      link_id:
+        $ref: "#/$defs/id_token"
+      chamber_id:
+        type: [string, "null"]
+        pattern: "^[A-Z0-9][A-Z0-9_-]*$"
+        description: 챔버. 설비 단위 이벤트(LOT_START·LOT_END)는 null.
+      event_kind:
+        type: string
+        enum: [LOT_START, LOT_END, WAFER_START, WAFER_END, CLEAN_START, CLEAN_END, PRECOAT_START, PRECOAT_END]
+        description: 소비자는 모르는 값을 unknown처럼 다룬다(값은 추가만).
+      ceid:
+        type: [integer, "null"]
+        minimum: 0
+        maximum: 4294967295
+        description: SECS/GEM 수집 이벤트 ID(CEID). 원천에 없으면 null.
+      lot_id:
+        $ref: "#/$defs/nullable_text"
+      wafer_id:
+        $ref: "#/$defs/nullable_text"
+      slot_no:
+        type: [integer, "null"]
+        minimum: 1
+        maximum: 25
+      recipe_id:
+        $ref: "#/$defs/nullable_text"
+      wafers_since_clean:
+        type: [integer, "null"]
+        minimum: 0
+        description: (선택) WAFER_* = 그 웨이퍼의 trace 행과 같은 값, CLEAN_START = 세정 직전까지 센 수, 그 밖 null.
+
+  # ---------- 실행 기록 ----------
+  manifest:
+    title: manifest.json — 시뮬레이터 실행 한 번의 설정·시드·출력·주입 이상(=진단 정답)
+    type: object
+    additionalProperties: true
+    required:
+      - schema_version
+      - generator
+      - is_simulated
+      - seed
+      - config_sha256
+      - config
+      - sim_start_ts
+      - sim_end_ts
+      - topology
+      - outputs
+      - anomalies
+    properties:
+      schema_version:
+        type: string
+        pattern: "^0\\.[0-9]+$"
+      generator:
+        type: object
+        required: [name, version]
+        properties:
+          name: { type: string }
+          version: { type: string }
+      is_simulated:
+        const: true
+      seed:
+        type: integer
+      config_sha256:
+        type: string
+        pattern: "^[0-9a-f]{64}$"
+      config:
+        type: object
+        description: 실행에 쓴 설정 전체(시드 포함)
+      sim_start_ts:
+        $ref: "#/$defs/utc_ms_timestamp"
+      sim_end_ts:
+        $ref: "#/$defs/utc_ms_timestamp"
+      topology:
+        type: object
+        required: [equipment]
+        properties:
+          equipment:
+            type: array
+            minItems: 1
+            items:
+              type: object
+              required: [id, chambers, protocol, sampling_ms, context_keys, path, clock_skew_ms]
+              properties:
+                id: { $ref: "#/$defs/id_token" }
+                chambers: { type: array, items: { $ref: "#/$defs/id_token" } }
+                protocol: { type: string }
+                sampling_ms: { type: integer, minimum: 1 }
+                context_keys: { type: array, items: { type: string } }
+                path:
+                  type: array
+                  items: { $ref: "#/$defs/id_token" }
+                  description: 수집 경로 메타데이터와 같은 구간 순서(시뮬레이터는 설비 → 통신 → 수집기까지)
+                clock_skew_ms:
+                  type: integer
+                  description: 시뮬레이터 전용 — 설비 시계가 수집기 시계보다 앞선 ms(가정값)
+      outputs:
+        type: array
+        items:
+          type: object
+          required: [file, record_type, format, rows, sha256]
+          properties:
+            file: { type: string }
+            record_type: { enum: [trace, heartbeat, event] }
+            format: { enum: [jsonl, csv] }
+            rows: { type: integer, minimum: 0 }
+            sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+      anomalies:
+        type: array
+        items:
+          $ref: "#/$defs/anomaly"
+
+  anomaly:
+    title: 주입한 이상 한 건 — 진단 정답표의 한 줄
+    type: object
+    required:
+      - anomaly_id
+      - type
+      - equipment_id
+      - time_basis
+      - start_ts
+      - end_ts
+      - params
+      - effects
+      - expected_diagnosis
+    properties:
+      anomaly_id:
+        type: string
+        pattern: "^A[0-9]{2}$"
+      type:
+        enum: [outage, delay, drift, step_shift, gain_decay, mfc_drift]
+        description: >
+          outage = 구간 끊김, delay = 구간 지연, drift = 센서 값 점진 변화(더하기) /
+          v0.2: step_shift = 웨이퍼 한 장의 값만 어긋남(Wafer Sliding), gain_decay = 센서 이득이 곱으로 줄어듦(창 오염),
+          mfc_drift = 가스 유량 실측이 설정값에서 점점 벗어남(가스가 흐를 때만)
+      category:
+        enum: [path, process, sensor]
+        description: >
+          (v0.2 선택) 이상이 어디 탓인지. path = 수집 경로(끊김·지연), process = 설비·공정이 실제로 바뀜,
+          sensor = 공정은 그대로이고 측정만 틀어짐
+      equipment_id: { $ref: "#/$defs/id_token" }
+      hop_id: { $ref: "#/$defs/id_token" }
+      svid: { type: integer, minimum: 0 }
+      time_basis:
+        enum: [received_ts, event_ts]
+        description: start_ts~end_ts를 어느 시각으로 재는지. outage·delay = received_ts(수집기 시계), 값 이상(drift·step_shift·gain_decay·mfc_drift) = event_ts(설비 시계)
+      start_ts: { $ref: "#/$defs/utc_ms_timestamp" }
+      end_ts: { $ref: "#/$defs/utc_ms_timestamp" }
+      params: { type: object }
+      effects:
+        type: object
+        description: 이 이상 때문에 실제로 바뀐 레코드 수(기준 실행과 비교해 센 값)
+      expected_diagnosis:
+        type: string
+        minLength: 1
+    allOf:
+      - if: { properties: { type: { enum: [outage, delay] } } }
+        then: { required: [hop_id] }
+      - if: { properties: { type: { const: drift } } }
+        then: { required: [svid] }
+      - if: { properties: { type: { const: step_shift } } }
+        then: { required: [svid], properties: { params: { required: [wafer_id, offset] } } }
+      - if: { properties: { type: { const: gain_decay } } }
+        then: { required: [svid], properties: { params: { required: [decay_per_s] } } }
+      - if: { properties: { type: { const: mfc_drift } } }
+        then: { required: [svid], properties: { params: { required: [slope_pct_per_s] } } }

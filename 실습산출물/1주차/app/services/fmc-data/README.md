@@ -93,6 +93,28 @@ uv run python -m fmc_data.loader --sim-out <fmc-sim 출력> --run-id demo --rese
 그 웨이퍼를 포함하는 건 모두에 탐지로 센다(종류 → 센서 계통 지도는 fmc-live 쪽 지식이라 fmc-data에 복제하지 않는다).
 코드 `judge_loop._match`·`_events`·`_decidable`, 시험 [`tests/test_judge_loop.py`](tests/test_judge_loop.py).
 
+### 재시작 뒤 값 판정(2026-11-28 실측으로 고친 2건, 계약 0.3.0 `BaselineProgress`)
+
+실측(run_id `live`, 주입은 EQP-04/A06 **1건뿐**): 정상 장비 EQP-03·EQP-06이 영구 알람이었고 `kpi.fp_rate` = 0.259였다.
+원인 2개 모두 **프로세스 재시작**에서 나왔다 — `live` 실행은 프로세스를 다시 떠도 이어지지만, fmc-live는 주입 이력을 비우고 다시 뜬다.
+
+| 무엇 | 전 | 후 | 코드 |
+|---|---|---|---|
+| 되살린 이상 상태의 복귀 | 기준선을 다 배운 뒤에만 복귀가 돌았다 → 기준선 학습(기본 25매)보다 재시작이 잦으면 그 계통은 영원히 `anomaly` | 기준선을 배우는 동안에도 복귀가 돈다. 기준선 후보로 받아들인 웨이퍼(기동 뒤 + 주입 정답 '정상')를 '알람 없는 웨이퍼'로 세어 `FMC_RECOVER_K`매면 `anomaly → ok` 1행 | `judge_loop._recover_unjudged` |
+| 기준선 웨이퍼 | 실행 시작(`run_anchor`) 뒤 행으로 바로 배웠다 → **지난 수명에 주입 중이던 웨이퍼**가 섞였다(fmc-live가 주입 이력 없이 떠서 정답이 '정상'으로 보이고, `screen_wafers`는 중앙값 ± 4 × MAD라 후보 전체가 같은 쪽으로 쏠린 드리프트를 못 거른다) → 정상 데이터가 수십 σ(실측 EQP-06 +42.8σ) | **루프가 뜬 뒤에 시작한 웨이퍼**로만 배운다. 기동 전 행은 '정답을 알 수 없음'으로 보고 기준선에서 뺀다(`FMC_LOOP_BASELINE_FROM_START=1`, 기본) | `judge_loop._prestart` |
+
+**대가(재시작 → 첫 판정까지)**: 재시작마다 `FMC_LOOP_BASELINE_WAFERS`매(기본 25매 — 웨이퍼 15초면 약 6분) 동안 값 판정이 없다.
+그 사이를 조용히 '정상'으로 보여 주지 않으려고 KPI·값 판정 응답에 `baseline`을 싣는다(계약 `BaselineProgress`).
+예전 동작이 필요하면 `FMC_LOOP_BASELINE_FROM_START=0`(즉시 판정, 기준선 오염 위험을 감수).
+
+| 필드 | 뜻 |
+|---|---|
+| `GET /api/fmc/line/summary` → `kpi.baseline` | `{state, wafers, need, equipment_learning, note}` — `state: learning`이면 `judged_wafers: 0`·알람 0건이 '정상'이라는 뜻이 아니다 |
+| `GET /api/fmc/equipment/{id}/judgement` → `baseline` | 그 설비 하나. `learning`이면 `alarm: false`·`anomalies: []`에 `recommended_action`이 `기준선 학습 중 (n/25매) — 판정 전` |
+
+코드 `judge_loop.baseline_status`·`monitor.Monitor.judgement`, 시험 [`tests/test_judge_loop.py`](tests/test_judge_loop.py)
+(`test_되살린_이상_상태도_정상_웨이퍼_K매면_복귀한다`·`test_기동_전_웨이퍼는_기준선에_쓰지_않는다`).
+
 ### 늦게 도착 = 지연(2026-11-28, FMC-F001-AC1 보충, 계약 0.3.0 `latency_s`)
 
 일정하게 늦게 오는 통신(fmc-live `path:delay`, 통신 구간 레코드 수신 +15초)은 도착 간격이 정상이라 '경과 > 기대 주기 × 2' 규칙으로는 안 보인다.

@@ -36,6 +36,7 @@ import { STEP_KO, type DiagramEquipmentState, type DiagramSensor } from '@/compo
 import { useSizes } from '@/composables/useResize'
 import Splitter from '@/components/Splitter.vue'
 import ResetSizes from '@/components/ResetSizes.vue'
+import ScopeBar from '@/components/ScopeBar.vue'
 import type { EquipmentSnapshot } from '@/api/types'
 
 const mon = useMonitorStore()
@@ -343,6 +344,40 @@ const bannersOpen = ref(false)
 const shownBanners = computed(() => (bannersOpen.value ? banners.value : banners.value.slice(0, BANNER_MAX)))
 const hiddenBanners = computed(() => Math.max(0, banners.value.length - BANNER_MAX))
 
+/**
+ * 전체 알람 패널(W1-P3-06 T 3) — 지금 살아 있는 알람을 라인 8대에 걸쳐 **한 목록**으로.
+ * 배너와 같은 원천(mon.faults)을 쓴다 — 배너는 심한 몇 건의 7항목 상세, 이 패널은 빠짐없는 전체 목록(장비·구간/센서·분류·시작·경과·심각도).
+ * 한 줄을 누르면 그 장비로 좁혀진다(이력·로그도 같은 장비가 된다 — 스토어 하나).
+ */
+function elapsedText(ms: number): string {
+  const s = Math.round(ms / 1000)
+  if (s < 60) return `${s}초`
+  if (s < 3600) return `${Math.floor(s / 60)}분 ${s % 60}초`
+  return `${Math.floor(s / 3600)}시간 ${Math.floor((s % 3600) / 60)}분`
+}
+const boardRows = computed(() =>
+  mon.faults.filter((f) => !mon.scopeEq || f.eq === mon.scopeEq).map((f) => {
+    const ms = f.since ? (mon.lastLoaded?.getTime() ?? Date.now()) - Date.parse(f.since) : NaN
+    return {
+      key: f.key,
+      eq: f.eq,
+      state: f.kind === 'value' ? undefined : (f.kind as 'comm' | 'delayed'),
+      where: f.kind === 'value' ? sensorName(f.value?.sensor_name ?? '—') : f.path?.hop_id ?? '구간 확인 중',
+      what: f.kind === 'value' ? f.value?.classification || '값 이상' : f.kind === 'comm' ? STATE_LABEL.down : STATE_LABEL.delayed,
+      // 좁은 칸에 6칸을 넣어야 해 분까지만(초는 배너·오른쪽 패널에 있다)
+      since: f.since ? hhmm(f.since) : '—',
+      elapsed: Number.isFinite(ms) && ms >= 0 ? elapsedText(ms) : '—',
+      sev: f.kind === 'delayed' ? '주의' : '알람',
+    }
+  }),
+)
+/** 장비별 건수(이상이 있는 장비만) */
+const boardCounts = computed(() => mon.equipment.map((e) => ({ id: e.equipment_id, n: mon.faultCounts[e.equipment_id] ?? 0 })).filter((x) => x.n > 0))
+/** 전체 알람 패널 높이(넘치면 패널 안 스크롤) */
+const BOARD_H = 300
+const BOARD_MIN = 120
+const boardH = sizes.size('board-h', BOARD_H, BOARD_MIN, 2000)
+
 /* ── 오른쪽 패널: 경로 이상 구간 ── */
 const pathAlarms = computed(() => focusPaths.value.filter((f) => f.state === 'comm' || f.state === 'delayed'))
 const causeFault = computed(() => focusPaths.value.find((f) => f.cause) ?? pathAlarms.value[0])
@@ -418,7 +453,8 @@ const sortedActions = computed(() => [...ACTIONS].sort((x, y) => Number(recommen
     /></div>
 
     <div class="grid-pad pane-scroll"><div class="grid" :style="gridStyle">
-      <!-- 장비 8대 -->
+      <!-- 왼쪽 열: 장비 8대 + 전체 알람 패널 -->
+      <div class="col-l">
       <aside class="panel list box-scroll" data-testid="box-equipment-list">
         <h2>장비 {{ mon.equipment.length }}대</h2>
         <table class="grid-table eq-table" data-testid="equipment-list">
@@ -433,8 +469,8 @@ const sortedActions = computed(() => [...ACTIONS].sort((x, y) => Number(recommen
               :data-eq-state="e.state"
               data-testid="equipment-row"
               tabindex="0"
-              @click="mon.select(e.equipment_id)"
-              @keydown.enter="mon.select(e.equipment_id)"
+              @click="mon.selectUnit(e.equipment_id)"
+              @keydown.enter="mon.selectUnit(e.equipment_id)"
             >
               <td><strong>{{ e.equipment_id }}</strong></td>
               <td class="st-cell">
@@ -456,6 +492,45 @@ const sortedActions = computed(() => [...ACTIONS].sort((x, y) => Number(recommen
         </table>
         <p class="foot muted">수신 경과 = 마지막 heartbeat 뒤 초. 30초 초과 지연 · 75초 초과 끊김</p>
       </aside>
+
+      <!-- 전체 알람(라인 8대) — 지금 살아 있는 알람 전부. 배너는 상세, 여기는 빠짐없는 목록 -->
+      <section class="panel board box-scroll" data-testid="alarm-board" :style="{ maxHeight: `${boardH}px` }">
+        <h2>전체 알람 {{ boardRows.length }}건 <span class="muted small h-note">{{ mon.scopeEq ?? `라인 ${mon.equipment.length}대` }} · 줄을 누르면 그 장비</span></h2>
+        <ScopeBar id="alarm" :counts="mon.faultCounts" />
+        <p v-if="!boardRows.length" class="muted none" data-testid="alarm-board-none">
+          {{ mon.scopeEq ? `${mon.scopeEq} 알람 없음 — 기록 없음` : `현재 알람 없음 — 장비 ${mon.equipment.length}대 정상` }}
+        </p>
+        <table v-else class="grid-table board-table" data-testid="alarm-board-table">
+          <thead><tr><th>장비</th><th>구간 · 센서</th><th>분류</th><th>시작</th><th>경과</th><th>심각도</th></tr></thead>
+          <tbody>
+            <tr
+              v-for="r in boardRows"
+              :key="r.key"
+              class="board-row"
+              data-testid="alarm-board-row"
+              :data-state="r.state"
+              :data-eq="r.eq"
+              :class="{ sel: r.eq === mon.selected }"
+              tabindex="0"
+              @click="mon.selectUnit(r.eq)"
+              @keydown.enter="mon.selectUnit(r.eq)"
+            >
+              <td><strong>{{ r.eq }}</strong></td>
+              <td>{{ r.where }}</td>
+              <td>{{ r.what }}</td>
+              <td>{{ r.since }}</td>
+              <td>{{ r.elapsed }}</td>
+              <td><span class="tag" :class="r.state ?? 'alarm'" :data-state="r.state === 'comm' ? 'comm' : undefined">{{ r.sev }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-if="boardCounts.length" class="counts" data-testid="alarm-board-counts">
+          <span class="lab">장비별</span>
+          <span v-for="c in boardCounts" :key="c.id" class="cnt" data-testid="alarm-board-count" @click="mon.selectUnit(c.id)">{{ c.id }} {{ c.n }}건</span>
+        </div>
+      </section>
+      <Splitter v-model="boardH" axis="y" :min="BOARD_MIN" :max="2000" :def="BOARD_H" label="전체 알람 패널 높이" testid="board-resize" :text="`전체 알람 높이 ${boardH} · 끌기`" />
+      </div>
 
       <Splitter v-model="colL" axis="x" :sign="1" :min="COL_L_MIN" :max="COL_L_MAX" :def="COL_L" label="장비 목록 폭" testid="col-split-left" />
 
@@ -692,6 +767,20 @@ const sortedActions = computed(() => [...ACTIONS].sort((x, y) => Number(recommen
 .reason { font-weight: 400 !important; font-size: var(--fs-cell) !important; }
 .tttm td, .tttm th { padding: 3px 6px; white-space: nowrap; }
 /* 열을 좁혔을 때: 표는 줄바꿈 대신 패널 안 가로 스크롤 */
-.list, .side { min-width: 0; overflow-x: auto; }
+.list, .side, .board { min-width: 0; overflow-x: auto; }
+/* 왼쪽 열: 장비 8대 위 · 전체 알람 아래(두 패널이 한 열) */
+.col-l { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.board .h-note { font-weight: 400; margin-left: 6px; }
+.board .none { margin: 0; }
+/* 6칸(장비·구간/센서·분류·시작·경과·심각도)을 기본 열 폭에 넣기 위해 칸 안쪽 여백을 줄인다 */
+.board-table td, .board-table th { padding: 3px 4px; white-space: nowrap; vertical-align: middle; }
+.board-table .tag { padding: 0 4px; }
+.board-row { cursor: pointer; }
+.board-row:focus { outline: 1px solid var(--accent); }
+.board-row.sel:not([data-state]) td { background: var(--sel); }
+.board-row:not([data-state]) td:first-child { border-left: 3px solid var(--bad); }
+.counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: var(--fs-cell); }
+.counts .lab { color: var(--muted); }
+.counts .cnt { padding: 0 6px; border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
 .tttm tr.me td { font-weight: 600; background: var(--sel); }
 </style>

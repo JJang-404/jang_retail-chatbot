@@ -1,0 +1,38 @@
+{
+  "name": "fmc-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "FMC 모니터링 웹(Vue3) — W1-P3-03 목업 + W1-P4-05 실연동 + W1-P3-06 재설계(정상 먼저·그래프·장비 8대·데이터 확인). VITE_MOCK=true면 백엔드 없이 브라우저 안 시뮬레이터로 동작. 뼈대 출처: 실습산출물/1주차/app/services/web (리테일, J-6 복사)",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc -b",
+    "capture": "node scripts/capture.mjs",
+    "check:colors": "node scripts/check-comm-colors.mjs",
+    "test": "vitest run",
+    "capture:live": "node scripts/capture-live.mjs",
+    "verify:live": "node scripts/verify-live.mjs"
+  },
+  "dependencies": {
+    "pinia": "4.1.0",
+    "vue": "3.5.45",
+    "vue-router": "5.5.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.5.1",
+    "@vue/tsconfig": "0.9.1",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.0.5",
+    "vue-tsc": "3.3.14"
+  }
+}

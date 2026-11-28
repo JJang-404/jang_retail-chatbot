@@ -1,0 +1,8 @@
+# 이 서비스 폴더를 컨텍스트로 쓸 때(예: IDE 도구)만 적용되는 ignore 파일.
+# 정식 빌드는 컨텍스트 = app/ 이고, 그때는 같은 폴더의 Dockerfile.dockerignore 가 우선 적용된다.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+scripts/

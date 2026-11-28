@@ -1,0 +1,54 @@
+# FMC W1-P4-01 · 적재 Job — 계약 검사 → Bronze 적재 → 같은 입력 2회 재생(멱등 확인, FMC-F007-AC2)
+#   ① initContainer simulate : fmc-simulator 로 샘플 설정(seed 42) 생성 → fmc-validate 계약 v0.2 검사. 실패하면 종료 코드 1 → 적재 단계로 가지 않는다
+#   ② container load         : fmc-tracer load_job — bronze.trace·bronze.heartbeat 에 수신 시각 순 5초 묶음으로 적재(ON CONFLICT DO NOTHING),
+#                              지우지 않고 같은 입력을 한 번 더 재생. 2회째 새 적재 0·collect_id 중복 0 이 아니면 종료 코드 1
+# 이미지: fmc/fmc-simulator:0.1.0 · fmc/fmc-tracer:0.1.0 (app/services/*/Dockerfile, cluster-up.sh 가 빌드·k3d image import)
+# 실행: app/scripts/apply-schemas.sh 다음에 — kubectl delete job fmc-load -n fmc-app --ignore-not-found; kubectl apply -f 이 파일
+# 비밀: PGPASSWORD 는 fmc-app-secrets(POSTGRES_PASSWORD) → 환경 변수(libpq 가 읽음). DSN 에는 비밀번호를 쓰지 않는다(R-3).
+# 확인 필요: 적재 계정은 1주차에 관리 계정(postgres)이다. 쓰기 전용 역할(fmc_rw)은 데이터 설계서에 없어 만들지 않았다 — W1-P4-02 이후 결정.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fmc-load
+  namespace: fmc-app
+  labels: {app: fmc-load, app.kubernetes.io/part-of: fmc}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: fmc-load}
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+      initContainers:
+        - name: simulate-and-validate
+          image: fmc/fmc-simulator:0.1.0
+          imagePullPolicy: IfNotPresent
+          # 이미지 기본 CMD 와 같음: 생성 → 계약 검사
+          command: ["sh", "-c", "python -m fmc_simulator.cli --config /app/config/sample.yaml --out /work/sim && python -m fmc_simulator.validate /work/sim"]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      containers:
+        - name: load
+          image: fmc/fmc-tracer:0.1.0
+          imagePullPolicy: IfNotPresent
+          args: ["python", "-m", "fmc_tracer.load_job", "--sim-out", "/work/sim", "--run-id", "fmc-load", "--passes", "2"]
+          env:
+            - {name: FMC_PG_DSN, value: "postgresql://postgres@postgresql.fmc-store.svc.cluster.local:5432/fmc"}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: fmc-app-secrets, key: POSTGRES_PASSWORD}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      volumes:
+        - name: work
+          emptyDir: {sizeLimit: 256Mi}

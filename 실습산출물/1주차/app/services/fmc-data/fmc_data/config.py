@@ -24,6 +24,7 @@
 | FMC_JUDGE_PERIOD_S | 5 | 판정 루프 주기(초). W1-P3-06 K: 15 → 5 — 값 이상이 웨이퍼 끝난 뒤 늦어도 5초 안에 판정되게(FMC-F008-AC5). 조회 API는 루프 스냅숏을 같이 쓴다 |
 | FMC_JUDGE_LOOKBACK_S | 120 | 루프가 처음 돌 때(재시작 포함) 몇 초 전 웨이퍼부터 값 판정을 시작하나 |
 | FMC_LOOP_BASELINE_WAFERS | 25 | 판정 루프 값 기준선 웨이퍼 수. 실데이터(fmc-live) 스모크에서 4매면 기준선 오차(σ/2)가 EWMA에 쌓여 정상 장비 3대가 오경보(57매 중 1~2건) → 10매. W1-P3-06 K: 10매도 기준선 오차 σ/√10 ≈ 0.32σ가 EWMA 한계(1.15)에 걸려 정상 운전 오경보 약 0.26 %/웨이퍼(모의 6만 매) → 25매(Lot 1개)면 0.01 %. 조회 API의 FMC_BASELINE_WAFERS(4, 샘플 25매용)와 따로 둔다 |
+| FMC_LOOP_BASELINE_FROM_START | 1 | 1이면 판정 루프 기준선을 **루프가 뜬 뒤에 시작한 웨이퍼**로만 배운다(2026-11-28 실측). 0이면 예전처럼 실행 시작(run_anchor) 뒤 행으로 바로 배운다. 1인 이유: run_id `live`는 프로세스를 다시 떠도 이어지는데, fmc-live는 주입 이력을 비우고 다시 뜬다 → 지난 수명에 주입 중이던 웨이퍼가 DB에 남아 있어도 정답이 '정상'으로 보이고, value_judge.screen_wafers(중앙값 ± 4 × MAD)는 **전부 같은 쪽으로 쏠린** 드리프트를 못 걸러낸다. 그 행으로 기준선을 배우면 정상 데이터가 수십 σ로 읽힌다(실측 EQP-06 +42.8σ, 정상 장비 2대가 영구 알람·fp_rate 0.259). 대가: 재시작마다 FMC_LOOP_BASELINE_WAFERS매(기본 25매, 웨이퍼 15초면 약 6분) 동안 값 판정이 없다 — 그동안은 KPI·판정 응답의 `baseline.state`가 `learning`('기준선 학습 중 (n/25매)')이라 '정상'과 구분된다 |
 | FMC_WAFER_SETTLE_S | 2 | 가장 새 웨이퍼는 마지막 DEP 표본 뒤 이만큼 지나야 '끝난 웨이퍼'로 보고 판정(W1-P3-06 K: 5 → 2, DEP 표본 간격 ≤ 1초라 2초면 끝남) |
 | FMC_LIVE_URL | (없음) | fmc-live 주소(예 http://localhost:8090). 있으면 루프가 `/demo/state`로 주입 중인 값 이상을 읽어 KPI(오경보율·탐지율)의 정답으로 쓴다 |
 | FMC_KPI_EVENT_WAFERS | 10 | 건 단위 탐지율(W1-P3-06 R)의 탐지 기한 — 아직 알람이 없고 해제도 안 된 주입 건은 판정 웨이퍼가 이만큼 쌓여야 '놓친 건'으로 센다. 기본 10은 FMC-F008-AC5 개정('드리프트 3종은 10매 이내 알람')의 기한. 방금 주입된 건이 바로 미탐지로 보이지 않게 한다. A05(단발)는 1매면 센다 |
@@ -81,6 +82,7 @@ class Settings:
     judge_lookback_s: float = 120.0
     wafer_settle_s: float = 2.0
     loop_baseline_wafers: int = 25
+    loop_baseline_from_start: bool = True
     live_url: str = ""
     kpi_event_wafers: int = 10
     ro_dsn: str = ""
@@ -156,6 +158,8 @@ def load_settings(env: dict | None = None) -> Settings:
         judge_lookback_s=get("FMC_JUDGE_LOOKBACK_S", float, 120.0),
         wafer_settle_s=get("FMC_WAFER_SETTLE_S", float, 2.0),
         loop_baseline_wafers=get("FMC_LOOP_BASELINE_WAFERS", int, 25),
+        loop_baseline_from_start=get("FMC_LOOP_BASELINE_FROM_START", str, "1").strip().lower()
+        in ("1", "true", "yes", "on"),
         live_url=get("FMC_LIVE_URL", str, "").rstrip("/"),
         kpi_event_wafers=max(1, get("FMC_KPI_EVENT_WAFERS", int, 10)),
         ro_dsn=get("FMC_RO_DSN", str, ""),

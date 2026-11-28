@@ -42,6 +42,10 @@ describe('SCR-01 동시 다발', () => {
     t += 1000
     await mon.inject('EQP-03', 'A08')
     await settle()
+    expect(banners(w)).toHaveLength(0) // 주입 직후는 알람 없음 — 웨이퍼가 쌓여야 한다(§R)
+    t += 15_000 * 10
+    await mon.load()
+    await settle()
     const bs = banners(w)
     expect(bs).toHaveLength(2)
     expect(bs.every((b) => b.eq === 'EQP-03' && b.kind === 'value' && b.items === 7)).toBe(true)
@@ -67,6 +71,8 @@ describe('SCR-01 동시 다발', () => {
     // 다른 장비 LINK 끊김 + 또 다른 장비 A06 → 배너 합계 4개, 끊김이 맨 위
     await mon.inject('EQP-05', 'path:LINK')
     await mon.inject('EQP-07', 'A06')
+    t += 15_000 * 10
+    await mon.load()
     await settle()
     const all = banners(w)
     expect(all).toHaveLength(4)
@@ -84,8 +90,10 @@ describe('SCR-01 동시 다발', () => {
 
   it('끊긴 장비의 값 이상도 보인다: 표 "통신 끊김"+"장비 이상", 배너 끊김·값 2개, 패널 경로 구간 전부 + 계통, 그림 네이비 덮개 + NH3 적색', async () => {
     const { w, mon } = await mountMonitor()
-    await mon.inject('EQP-05', 'path:LINK')
     await mon.inject('EQP-05', 'A07')
+    t += 15_000 * 10 // 값 이상이 쌓인 뒤 끊김이 겹친다
+    await mon.load()
+    await mon.inject('EQP-05', 'path:LINK')
     mon.select('EQP-05')
     await settle()
     const tags = row(w, 'EQP-05').findAll('[data-testid=equipment-state]')
@@ -112,6 +120,8 @@ describe('SCR-01 동시 다발', () => {
     const { w, mon } = await mountMonitor()
     for (const id of ['EQP-01', 'EQP-02', 'EQP-03', 'EQP-04']) await mon.inject(id, 'path:LINK')
     for (const id of ['EQP-05', 'EQP-06', 'EQP-07']) await mon.inject(id, 'A06')
+    t += 15_000 * 10
+    await mon.load()
     await settle()
     expect(mon.faults).toHaveLength(7)
     expect(banners(w)).toHaveLength(6)

@@ -1,0 +1,73 @@
+// chat-service 빌드 정의 (FMC W1-P4-02)
+// 출처(J-6): 리테일 실습산출물/1주차/app/services/chat-service/build.gradle 복사. 버전은 리테일 그대로(R-1), 바꾼 것은 group 뿐.
+// 뼈대: start.spring.io (bootVersion=4.1.2, javaVersion=21, Spring AI BOM 2.0.1)
+// 버전은 모두 고정한다(R-1). 바꿀 때는 실습산출물/0주차/versions.lock.md 와 README 를 함께 고친다.
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.1.2'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.fmc'
+version = '0.1.0'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+ext {
+	set('springAiVersion', "2.0.1")
+	// springdoc 3.x = Spring Boot 4 대응. 4.1.x 는 3.1.x~3.2.x (https://springdoc.org/ FAQ 호환표)
+	set('springdocVersion', "3.2.0")
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+	implementation "org.springdoc:springdoc-openapi-starter-webflux-ui:${springdocVersion}"
+	runtimeOnly 'org.postgresql:postgresql'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'org.awaitility:awaitility'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+	}
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	// Ryuk(정리용 사이드카) 이미지를 추가로 받지 않는다 — 로컬 postgres:18.7 만 쓴다.
+	// 컨테이너는 테스트 JVM 의 Spring 컨텍스트 종료 시 함께 정리된다.
+	environment 'TESTCONTAINERS_RYUK_DISABLED', 'true'
+	testLogging {
+		events 'passed', 'failed', 'skipped'
+		exceptionFormat 'full'
+	}
+}
+
+// 배포 이미지에는 실행 가능한 jar 하나만 필요하다.
+tasks.named('jar') {
+	enabled = false
+}

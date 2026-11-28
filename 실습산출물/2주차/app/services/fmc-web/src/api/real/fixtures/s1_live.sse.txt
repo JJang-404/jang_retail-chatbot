@@ -1,0 +1,294 @@
+event:agent
+data:{"type": "agent", "node": "router", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "router", "status": "end", "detail": "intent=F1 llm[F1=0.90,F2=0.00,F3=0.00] 가드: 단서 ['F1'] slots={\"equipment_id\": \"EQP-03\"}"}
+
+event:agent
+data:{"type": "agent", "node": "diag_agent", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "diag_agent", "status": "end", "detail": "get_path_status EQP-03: 원인=None 상태=ok 마지막=None 알람 5건, 설명=LLM"}
+
+event:agent
+data:{"type": "agent", "node": "critic", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "critic", "status": "end", "detail": "F1 통과(되돌림 0회)"}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "start"}
+
+event:citation
+data:{"type": "citation", "id": "EQP-03#path", "source_type": "path_status", "title": "EQP-03 수집 경로 상태(판정 09:06:55)", "snippet": "EQP-03(설비) 정상 마지막 09:06:50; LINK-03(통신) 정상 마지막 09:06:50; COL-01(수집기) 정상 마지막 09:06:50", "score": null}
+
+event:citation
+data:{"type": "citation", "id": "alert#11", "source_type": "alert", "title": "EQP-03 상태 전이 down→ok", "snippet": "09:05:10 EQP-03의 LINK-03(통신) 구간 정상으로 돌아옴", "score": null}
+
+event:citation
+data:{"type": "citation", "id": "alert#10", "source_type": "alert", "title": "EQP-03 상태 전이 delayed→down", "snippet": "09:04:45 EQP-03의 LINK-03(통신) 구간 끊김 의심", "score": null}
+
+event:token
+data:{"type": "token", "text": "설비 "}
+
+event:token
+data:{"type": "token", "text": "3번(EQP-03)의 "}
+
+event:token
+data:{"type": "token", "text": "데이터 "}
+
+event:token
+data:{"type": "token", "text": "수집 "}
+
+event:token
+data:{"type": "token", "text": "경로 "}
+
+event:token
+data:{"type": "token", "text": "상태를 "}
+
+event:token
+data:{"type": "token", "text": "확인한 "}
+
+event:token
+data:{"type": "token", "text": "결과, "}
+
+event:token
+data:{"type": "token", "text": "현재 "}
+
+event:token
+data:{"type": "token", "text": "모든 "}
+
+event:token
+data:{"type": "token", "text": "구간이 "}
+
+event:token
+data:{"type": "token", "text": "정상 "}
+
+event:token
+data:{"type": "token", "text": "상태로 "}
+
+event:token
+data:{"type": "token", "text": "표시되고 "}
+
+event:token
+data:{"type": "token", "text": "있습니다. "}
+
+event:token
+data:{"type": "token", "text": "특히 "}
+
+event:token
+data:{"type": "token", "text": "장비 "}
+
+event:token
+data:{"type": "token", "text": "PC, "}
+
+event:token
+data:{"type": "token", "text": "통신 "}
+
+event:token
+data:{"type": "token", "text": "구간(LINK-03), "}
+
+event:token
+data:{"type": "token", "text": "그리고 "}
+
+event:token
+data:{"type": "token", "text": "수집기 "}
+
+event:token
+data:{"type": "token", "text": "구간(COL-01) "}
+
+event:token
+data:{"type": "token", "text": "모두 "}
+
+event:token
+data:{"type": "token", "text": "상태가 "}
+
+event:token
+data:{"type": "token", "text": "양호하며, "}
+
+event:token
+data:{"type": "token", "text": "최근에는 "}
+
+event:token
+data:{"type": "token", "text": "통신 "}
+
+event:token
+data:{"type": "token", "text": "구간(LINK-03)과 "}
+
+event:token
+data:{"type": "token", "text": "수집기 "}
+
+event:token
+data:{"type": "token", "text": "구간(COL-01)에서 "}
+
+event:token
+data:{"type": "token", "text": "일시적인 "}
+
+event:token
+data:{"type": "token", "text": "지연과 "}
+
+event:token
+data:{"type": "token", "text": "끊김 "}
+
+event:token
+data:{"type": "token", "text": "의심 "}
+
+event:token
+data:{"type": "token", "text": "현상이 "}
+
+event:token
+data:{"type": "token", "text": "있었으나 "}
+
+event:token
+data:{"type": "token", "text": "현재는 "}
+
+event:token
+data:{"type": "token", "text": "정상으로 "}
+
+event:token
+data:{"type": "token", "text": "돌아왔습니다. "}
+
+event:token
+data:{"type": "token", "text": "마지막으로 "}
+
+event:token
+data:{"type": "token", "text": "수집기 "}
+
+event:token
+data:{"type": "token", "text": "구간에서 "}
+
+event:token
+data:{"type": "token", "text": "데이터 "}
+
+event:token
+data:{"type": "token", "text": "수신 "}
+
+event:token
+data:{"type": "token", "text": "시각은 "}
+
+event:token
+data:{"type": "token", "text": "정확히 "}
+
+event:token
+data:{"type": "token", "text": "기록되어 "}
+
+event:token
+data:{"type": "token", "text": "있지 "}
+
+event:token
+data:{"type": "token", "text": "않지만, "}
+
+event:token
+data:{"type": "token", "text": "모든 "}
+
+event:token
+data:{"type": "token", "text": "연결 "}
+
+event:token
+data:{"type": "token", "text": "상태가 "}
+
+event:token
+data:{"type": "token", "text": "안정적임을 "}
+
+event:token
+data:{"type": "token", "text": "확인했습니다.\n\n"}
+
+event:token
+data:{"type": "token", "text": "다만, "}
+
+event:token
+data:{"type": "token", "text": "데이터 "}
+
+event:token
+data:{"type": "token", "text": "수신이 "}
+
+event:token
+data:{"type": "token", "text": "원활하지 "}
+
+event:token
+data:{"type": "token", "text": "않은 "}
+
+event:token
+data:{"type": "token", "text": "상황이 "}
+
+event:token
+data:{"type": "token", "text": "지속된다면 "}
+
+event:token
+data:{"type": "token", "text": "수집 "}
+
+event:token
+data:{"type": "token", "text": "서버 "}
+
+event:token
+data:{"type": "token", "text": "담당에게 "}
+
+event:token
+data:{"type": "token", "text": "수집 "}
+
+event:token
+data:{"type": "token", "text": "경로의 "}
+
+event:token
+data:{"type": "token", "text": "데이터 "}
+
+event:token
+data:{"type": "token", "text": "전송 "}
+
+event:token
+data:{"type": "token", "text": "로그를 "}
+
+event:token
+data:{"type": "token", "text": "자세히 "}
+
+event:token
+data:{"type": "token", "text": "확인해 "}
+
+event:token
+data:{"type": "token", "text": "주시기를 "}
+
+event:token
+data:{"type": "token", "text": "바랍니다. "}
+
+event:token
+data:{"type": "token", "text": "특히 "}
+
+event:token
+data:{"type": "token", "text": "COL-01 "}
+
+event:token
+data:{"type": "token", "text": "구간의 "}
+
+event:token
+data:{"type": "token", "text": "마지막 "}
+
+event:token
+data:{"type": "token", "text": "수신 "}
+
+event:token
+data:{"type": "token", "text": "시각과 "}
+
+event:token
+data:{"type": "token", "text": "관련된 "}
+
+event:token
+data:{"type": "token", "text": "문제 "}
+
+event:token
+data:{"type": "token", "text": "여부를 "}
+
+event:token
+data:{"type": "token", "text": "점검해 "}
+
+event:token
+data:{"type": "token", "text": "주시기 "}
+
+event:token
+data:{"type": "token", "text": "바랍니다."}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "end", "detail": "citation 3건, 글자 397, needs_review=False, refusal=None"}
+
+event:done
+data:{"type":"done","route":["router","diag_agent","critic","responder"],"needs_review":false,"refusal":null,"sql":null,"simulated":true,"latency_ms":{"total":11614,"ttft":11611},"conversation_id":"84463590-699e-4849-a316-7a5a952619ed","message_id":"019ffc11-4fd6-4111-a646-ded08f8dbcae"}
+

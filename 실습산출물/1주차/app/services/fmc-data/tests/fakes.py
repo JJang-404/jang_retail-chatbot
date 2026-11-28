@@ -6,7 +6,7 @@ from datetime import datetime
 
 from fmc_data.loader import parse_ts
 from fmc_data.path_engine import HopSeries, PathInput
-from fmc_data.repo import UpstreamError, hop_kind_of
+from fmc_data.repo import UpstreamError, hop_kind_of, merge_logs
 
 
 def _msg_group(message) -> str | None:
@@ -259,3 +259,40 @@ class FakeRepo:
         rows.sort(key=lambda a: (a["at_ts"], a["alert_id"]), reverse=True)
         keys = ("alert_id", "equipment_id", "hop_id", "from_state", "to_state", "at_ts", "message")
         return [{k: a[k] for k in keys} for a in rows[:limit]]
+
+    def logs(self, run_id, eq, source, level, q, limit):
+        """PgRepo.logs와 같은 규칙(소스별 필터·시각 역순·limit+1)을 파이썬으로. 문장 모양만 단순화."""
+        self._chk()
+        parts = []
+        for src, rows in (("trace", self._rows(self.tr, run_id, eq)), ("heartbeat", self._rows(self.hb, run_id, eq))):
+            if source not in (None, src):
+                continue
+            out = []
+            for r in rows:
+                spooled = r.get("spooled") is True
+                lv = "warn" if src == "trace" and spooled else "info"
+                text = (f"{r['equipment_id']} · 웨이퍼 {r.get('wafer_id', '-')} · {r.get('sensor_name', 'SVID')}({r['svid']}) 수집"
+                        + (" · 스풀 재전송" if spooled else "")) if src == "trace" else \
+                    f"{r['equipment_id']} · {r['hop_id']} 구간 생존 신호 수신"
+                detail = ({"svid": r["svid"], "value": r["value"], **({"spooled": True, "spool_delay_s": r.get("spool_delay_s")}
+                                                                      if spooled else {})}
+                          if src == "trace" else {"hb_kind": r["hb_kind"]})
+                out.append({"ts": r["received"], "source": src, "equipment_id": r["equipment_id"],
+                            "hop_id": r.get("hop_id"), "wafer_id": r.get("wafer_id") if src == "trace" else None,
+                            "level": lv, "text": text, "detail": detail})
+            parts.append(out)
+        if source in (None, "alert"):
+            out = []
+            for a in self.alert_rows:
+                if a["run_id"] != run_id or (eq and a["equipment_id"] != eq):
+                    continue
+                lv = "alarm" if a["to_state"] in ("down", "anomaly") else "warn" if a["to_state"] == "delayed" else "info"
+                out.append({"ts": a["at_ts"], "source": "alert", "equipment_id": a["equipment_id"],
+                            "hop_id": None if a["hop_id"] == "VALUE" else a["hop_id"], "wafer_id": None, "level": lv,
+                            "text": a["message"], "detail": {"from_state": a["from_state"], "to_state": a["to_state"]}})
+            out.sort(key=lambda x: x["ts"], reverse=True)
+            parts.append(out)
+        parts = [[x for x in p if (level is None or x["level"] == level) and (not q or q.lower() in x["text"].lower())]
+                 for p in parts]
+        parts = [sorted(p, key=lambda x: x["ts"], reverse=True)[:limit + 1] for p in parts]
+        return merge_logs(parts, limit)

@@ -19,9 +19,11 @@ import PathMapView from './PathMapView.vue'
 import DataView from './DataView.vue'
 
 const T0 = Date.UTC(2026, 10, 27, 1, 0, 0)
+let t = T0
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => {
-  resetMock(() => T0)
+  t = T0
+  resetMock(() => t)
   pinia = createPinia()
   setActivePinia(pinia)
 })
@@ -76,6 +78,8 @@ describe('SCR-01 장비 그림 장착', () => {
   it('A06 EQP-05 → 그림 장비 상태 anomaly, OES 이름표 적색(.bad)·기대값, 다른 이름표 무색', async () => {
     const { w, mon } = await mountMonitor()
     await mon.inject('EQP-05', 'A06')
+    t += 15_000 * 10 // 값 이상은 웨이퍼가 쌓이며 서서히 커진다(§R)
+    await mon.load()
     await settle()
     const d = w.findComponent(EquipmentDiagram)
     expect(d.props('equipmentId')).toBe('EQP-05')

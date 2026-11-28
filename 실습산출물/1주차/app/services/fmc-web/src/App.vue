@@ -20,6 +20,7 @@ const links = [
   { to: '/data', label: '데이터 확인', scr: 'SCR-05', testid: 'nav-data' },
   { to: '/chat', label: '질문', scr: 'SCR-03', testid: 'nav-chat' },
   { to: '/history', label: '이력', scr: 'SCR-04', testid: 'nav-history' },
+  { to: '/logs', label: '로그', scr: 'SCR-06', testid: 'nav-logs' },
 ]
 // 시각: 벽시계(KST). W1-P3-06 — 시뮬레이터·fmc-data 모두 벽시계(FMC_CLOCK=wall)
 const now = ref(new Date())
@@ -51,6 +52,13 @@ const md = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }
 <template>
   <div ref="chrome" class="chrome">
   <header class="top">
+    <!-- 중립 표시(2026-11-28): PECVD 챔버 단면 — 샤워헤드·플라즈마·웨이퍼. 타사 상표를 쓰지 않는다(공개 저장소) -->
+    <svg class="logo" viewBox="0 0 30 28" role="img" aria-label="FMC" data-testid="logo">
+      <title>FMC</title>
+      <rect class="lg-wall" x="3.5" y="3.5" width="23" height="21" rx="2.5" />
+      <line class="lg-head" x1="8.5" y1="10" x2="21.5" y2="10" />
+      <line class="lg-wafer" x1="10.5" y1="18" x2="19.5" y2="18" />
+    </svg>
     <strong class="name" title="FMC 모니터링 · 라인 1 · PECVD SiN">FMC 모니터링</strong>
     <span class="muted line-name">라인 1 · PECVD SiN</span>
     <span class="virtual-tag" data-testid="virtual-badge" title="FMC-F007-AC3">가상 데이터 · 시뮬레이터</span>
@@ -79,6 +87,11 @@ const md = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }
 <style scoped>
 .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 0; min-height: 56px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .name { font-size: var(--fs-title); }
+/* 중립 표시: 단색 선만(ISA-101) — 상태 색은 쓰지 않는다 */
+.logo { height: 26px; width: auto; flex: none; display: block; }
+.logo .lg-wall { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.logo .lg-head { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.logo .lg-wafer { stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; }
 .top > * { flex: none; }
 .tabs { display: flex; align-self: stretch; min-height: 56px; margin-left: 8px; }
 .tab { display: flex; align-items: center; padding: 0 18px; color: var(--ink); text-decoration: none; font-size: var(--fs-body); border-left: 1px solid var(--line-soft); }
