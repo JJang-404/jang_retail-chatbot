@@ -1,0 +1,101 @@
+:root{--ink:#1f2429;--mute:#3f4a54;--line:#c3c9ce;--bg:#f4f5f6;--surf:#e6e9ec;--n1:#516C8D;--n2:#304163;--n3:#28385E;--red:#a3201a;
+--font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#cfd4d9;color:var(--ink);font-family:var(--font);overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--bg);overflow:hidden;box-shadow:0 2px 18px rgba(0,0,0,.25)}
+.slide{word-break:keep-all;position:absolute;inset:0;padding:28px 56px 56px;visibility:hidden;opacity:0;
+transition:opacity .4s ease,transform .4s ease,visibility 0s linear .4s}
+.slide[data-state=before]{transform:translateX(-36px)}
+.slide[data-state=after]{transform:translateX(36px)}
+.slide[data-state=active]{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.tag{font-size:18px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+h1{font-size:36px;line-height:1.25;margin:2px 0 6px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 8px;font-weight:800}
+.msg{font-size:21px;line-height:1.4;color:var(--mute);margin:0 0 12px;padding-left:12px;border-left:4px solid var(--mute)}
+.body{margin-top:6px}
+ul.b{list-style:none;margin:0;padding:0}
+ul.b li{font-size:24px;line-height:1.38;margin:0 0 9px;padding-left:24px;position:relative}
+ul.b li:before{content:"";position:absolute;left:3px;top:.62em;width:9px;height:9px;background:var(--mute)}
+.t{border-collapse:collapse;width:100%;font-size:21px;line-height:1.35;margin-bottom:10px}
+.t th{background:#dde1e5;text-align:left;padding:7px 12px;font-weight:800;border-bottom:2px solid var(--mute)}
+.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.t td:first-child{font-weight:700;white-space:nowrap}
+.t.sm td{font-size:21px;padding:5px 10px}
+.mono{font-family:var(--mono);font-size:1em;background:#e3e6e9;padding:0 4px}
+.mono2{font-family:var(--mono);font-size:20px;line-height:1.55;margin:0}
+.note{font-size:19px;color:var(--mute);margin:8px 0 0;line-height:1.4}
+.tbd{display:inline-block;border:2px dashed #6b7580;padding:0 8px;font-size:18px;font-weight:700;color:var(--mute);line-height:1.35;white-space:nowrap}
+.callout{margin-top:14px;border:2px solid var(--mute);background:#fff;padding:10px 16px;font-size:20px;line-height:1.45}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.cols2{display:grid;grid-template-columns:420px 1fr;gap:28px;align-items:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.demo{background:#fff;border:2px solid var(--mute);padding:10px 16px}
+.demo b{font-size:18px;color:var(--mute)}.demo h3{margin:0 0 4px;font-size:22px}.demo p{margin:0;font-size:19px;line-height:1.4}
+.dgbody{margin-top:4px}
+.dgwrap{width:1168px}
+.dgwrap svg{display:block;width:1168px;height:auto}
+.flowline{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:20px;font-weight:700}
+.flowline span{background:#fff;border:2px solid var(--mute);padding:6px 14px}
+.flowline i{font-style:normal}
+.bars{margin-top:4px}
+.bar{display:flex;align-items:center;margin:0 0 9px;font-size:19px}
+.bl{width:230px;flex:none;font-weight:700}
+.bv{display:inline-block;background:var(--n3);color:#fff;padding:3px 10px;white-space:nowrap;font-weight:700;min-width:130px}
+.cols .bl{width:150px}
+.steps .stp{display:grid;grid-template-columns:44px 280px 1fr;gap:12px;align-items:center;background:#fff;border:2px solid var(--mute);padding:8px 14px;margin:0 0 10px;font-size:19px}
+.steps b{font-size:24px}.steps em{font-style:normal;line-height:1.35}
+.stack{display:flex;height:48px;margin:0 0 12px;font-size:19px;font-weight:700;color:#fff}
+.stack span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border:2px solid var(--mute)}
+figcaption{font-size:18px;color:var(--mute);margin-top:6px}
+.shot{display:grid;grid-template-columns:860px 1fr;gap:24px;align-items:start;margin-top:8px}
+.shot img{width:860px}
+.side ul.b li{font-size:20px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sw span{color:#fff;font-size:18px;font-weight:700;padding:5px 10px}
+.cover-slide{display:flex;align-items:center}
+.cover h1{font-size:50px;line-height:1.25;margin:0 0 20px}
+.cover .msg{font-size:24px}
+.cv{font-size:22px;color:var(--mute);margin:10px 0}
+/* 단계(빌드) */
+.slide [data-step]{opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease}
+.slide svg [data-step]{transform:none}
+.slide [data-step].on{opacity:1;transform:none}
+.slide tr[data-step]{transform:none}
+@keyframes pulse{to{stroke-dashoffset:-50}}
+.pulse{animation:pulse 1.4s linear infinite}
+/* 막대 폭은 transition 없이 즉시 */
+/* 쪽 번호 — 슬라이드 우측 하단(청중용). 단계와 무관하게 처음부터 보인다 */
+.pno{position:absolute;right:48px;bottom:46px;font-size:14px;line-height:1;font-weight:400;
+ color:#6E6E6E;font-variant-numeric:tabular-nums;letter-spacing:.02em;z-index:2}
+
+/* 바·오버레이 */
+#bar{position:fixed;left:0;right:0;bottom:0;height:40px;background:rgba(31,36,41,.9);color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:16px;z-index:5}
+#bar .sp{flex:1}
+#bar button{font:inherit;color:#fff;background:#3f4a54;border:1px solid #6b7580;padding:3px 12px;cursor:pointer}
+#bar button:hover{background:#516C8D}
+#counter{min-width:160px;text-align:center;font-variant-numeric:tabular-nums}
+#ov,#help{position:fixed;inset:0;z-index:10;background:rgba(244,245,246,.98);overflow:auto;padding:20px 32px 64px;font-size:18px}
+#ov[hidden],#help[hidden]{display:none}
+#ov h2{font-size:22px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+#grid button{font:inherit;text-align:left;background:#fff;border:2px solid var(--line);padding:10px 12px;cursor:pointer;min-height:84px;color:var(--ink);line-height:1.35}
+#grid button b{display:block;color:var(--mute);font-size:18px}
+#grid button.cur{border-color:var(--ink);border-width:3px}
+#grid button:hover,#grid button:focus-visible{border-color:var(--n2);outline:2px solid var(--n2)}
+.hp{max-width:640px;margin:60px auto;background:#fff;border:2px solid var(--mute);padding:20px 28px}
+.hp td{padding:5px 14px 5px 0;vertical-align:top}.hp td:first-child{font-weight:700;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+ .slide,.slide[data-state]{transition:none!important;transform:none!important}
+ .slide [data-step]{opacity:1!important;transform:none!important;transition:none!important}
+ .pulse{animation:none!important;display:none}
+}
+
+/* 인쇄·PDF — 조작 막대와 오버레이는 감추고 쪽 번호는 남긴다 */
+@media print{
+ #bar,#ov,#help{display:none!important}
+ html,body{overflow:visible;background:#fff}
+ .pno{color:#555}
+}

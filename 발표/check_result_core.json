@@ -1,0 +1,173 @@
+{
+ "at": "2026-11-28T08:54:08.114Z",
+ "slides": 11,
+ "pass": 33,
+ "total": 33,
+ "results": [
+  {
+   "name": "Home → 1번",
+   "ok": true,
+   "detail": "1 / 11"
+  },
+  {
+   "name": "→/Space 로 모든 슬라이드·단계 도달, 카운터 일치",
+   "ok": true,
+   "detail": "11/11 "
+  },
+  {
+   "name": "Space 도 다음 단계",
+   "ok": true,
+   "detail": "2 / 11"
+  },
+  {
+   "name": "End → 마지막(전 단계 표시)",
+   "ok": true,
+   "detail": "11 / 11"
+  },
+  {
+   "name": "← 로 단계 → 이전 슬라이드(전 단계 표시)로 되돌아감",
+   "ok": true,
+   "detail": "11 / 11 → 10 / 11 → 10 / 11"
+  },
+  {
+   "name": "이전/다음 버튼",
+   "ok": true,
+   "detail": "2 / 11 → 1 / 11"
+  },
+  {
+   "name": "단계 0은 항목 숨김 · 최대 단계는 전부 표시",
+   "ok": true,
+   "detail": "hidden 7 → 0"
+  },
+  {
+   "name": "Esc 목록 열림 · 카드 11개 · 클릭 시 8번으로 이동",
+   "ok": true,
+   "detail": "8 / 11 · 단계 0/4"
+  },
+  {
+   "name": "Esc 로 목록 닫기",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "? 단축키 안내 열고 Esc 로 닫기",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "쪽 번호 n / 10 — 1~10장 1개씩·차례대로·첫 단계부터·안 겹침, 마지막 장은 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "인쇄에서 조작 막대는 숨고 쪽 번호는 남음",
+   "ok": true,
+   "detail": "bar=none pno=block/1 \"2 / 10\""
+  },
+  {
+   "name": "단계 등장은 7·8번에만 (나머지 장은 열자마자 전부 보임)",
+   "ok": true,
+   "detail": "단계가 있는 장: 7, 8"
+  },
+  {
+   "name": "막대의 '단계 a/b' 는 단계가 있는 장에만",
+   "ok": true,
+   "detail": "#5 \"5 / 11\" · #7 \"7 / 11 · 단계 0/3\""
+  },
+  {
+   "name": "그림은 클릭 없이 저절로 움직임 (흐르는 점 · 끊김 점멸)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "슬라이드 전환은 짧은 페이드 하나(이동·확대 없음)",
+   "ok": true,
+   "detail": "opacity, visibility 0.22s, 0s none"
+  },
+  {
+   "name": "가로 넘침 없음 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "슬라이드 영역 밖으로 나간 요소 없음 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "글자 잘림 없음 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "본문 글자 ≥18px 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "글자 대비 ≥4.5:1 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "가로 넘침 없음 1920×1080",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "슬라이드 영역 밖으로 나간 요소 없음 1920×1080",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "글자 잘림 없음 1920×1080",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "본문 글자 ≥18px 1920×1080",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "글자 대비 ≥4.5:1 1920×1080",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "한글 글꼴 Freesentation 로 그려짐(대체 글꼴과 폭이 다름)",
+   "ok": true,
+   "detail": "check true/true · Freesentation 337.6px vs AppleSDGothic 394.9px"
+  },
+  {
+   "name": "제목(굵게)과 본문(보통)의 굵기가 실제로 다름",
+   "ok": true,
+   "detail": "400 337.6px → 700 346.3px"
+  },
+  {
+   "name": "콘솔 오류 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "외부 요청 없음(오프라인 동작)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "이미지 로드",
+   "ok": true,
+   "detail": "1400"
+  },
+  {
+   "name": "prefers-reduced-motion: 모든 항목 즉시 표시·애니메이션 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reduced-motion 에서도 → 는 다음 슬라이드",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

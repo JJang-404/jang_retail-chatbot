@@ -48,3 +48,8 @@ __pycache__/
 실습자료/
 install/
 *.zip
+
+# Local course-template logos and runtime logs
+발표/assets/template/logo-*.svg
+발표/pptx_assets/logo-*.png
+**/results/*/service_log.jsonl

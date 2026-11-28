@@ -1,0 +1,159 @@
+/* FMC_발표_핵심.html 전용 — deck.css 뒤에 덧붙인다.
+   과정 공통 PPT 템플릿(매치업_공통PPT템플릿.pptx)의 색·글꼴·짜임새를 따른다.
+   브랜드 파랑은 제목·구획·브랜드에만. 상태 색(끊김 네이비 / 값 이상 적색)은 화면 규칙 그대로 둔다.
+   글꼴은 설치본을 이름으로 참조한다(내장하지 않음 — 공개 저장소·재배포 라이선스). */
+
+/* Freesentation 은 굵기마다 family 가 따로 잡힌다(Freesentation 4 Regular / 7 Bold …).
+   한 family 로 묶어 font-weight 가 실제로 먹게 한다. */
+@font-face{font-family:Freesentation;font-style:normal;font-weight:300;src:local("Freesentation 3 Light"),local("Freesentation-3Light")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:400;src:local("Freesentation 4 Regular"),local("Freesentation-4Regular")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:500;src:local("Freesentation 5 Medium"),local("Freesentation-5Medium")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:600;src:local("Freesentation 6 SemiBold"),local("Freesentation-6SemiBold")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:700;src:local("Freesentation 7 Bold"),local("Freesentation-7Bold")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:800;src:local("Freesentation 8 ExtraBold"),local("Freesentation-8ExtraBold")}
+@font-face{font-family:Freesentation;font-style:normal;font-weight:900;src:local("Freesentation 9 Black"),local("Freesentation-9Black")}
+
+:root{
+ --ink:#1E1E1E;--mute:#4A4A4A;--gray:#6E6E6E;--line:#D2D2D2;--bg:#FFFFFF;--surf:#F5F5F5;
+ --brand:#1E44E6;--brand2:#3B5CE9;--pale:#D2E5FA;--pale2:#A5C9F1;
+ --font:"Freesentation","Apple SD Gothic Neo","맑은 고딕","Malgun Gothic",system-ui,sans-serif;
+}
+html,body{background:#C9CDD2}
+.slide svg.dg{font-family:var(--font)}
+
+/* 머리 — 파랑은 제목 줄과 구획에만 */
+.tag{position:relative;padding-left:15px;color:var(--gray);font-weight:700}
+.tag:before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:6px;background:var(--brand)}
+h1{color:var(--brand);font-weight:800}
+h2{color:var(--ink)}
+.msg{border-left-color:var(--brand2);color:var(--mute);font-weight:500}
+.note{color:var(--mute)}
+.t th{background:var(--pale);border-bottom:3px solid var(--brand)}
+.t td{border-bottom:1px solid var(--line)}
+.callout{border:2px solid var(--line);border-left:7px solid var(--brand)}
+.mono{background:var(--surf);border:1px solid var(--line)}
+.tbd{border-color:var(--gray);color:var(--gray)}
+ul.b li:before{background:var(--brand2)}
+.flowline span{border:2px solid var(--line);border-top:4px solid var(--brand);font-weight:700}
+.flowline i{color:var(--gray)}
+figure img{border:1px solid var(--line)}
+figcaption{color:var(--gray)}
+
+/* 표지 — 매치업 공통 PPT 템플릿 표지를 그대로 옮긴다.
+   좌표·크기·글자 크기는 ppt/slideLayouts/slideLayout1.xml · ppt/slides/slide1.xml 의 EMU 값을
+   슬라이드(12192000×6858000 EMU = 1280×720px) 기준 %로 환산한 것. 1pt = 1.3333px.
+   색은 테마(theme1.xml): tx1 #1E1E1E · bg1 #FFFFFF · accent4 #D2E5FA.
+   띠 색 = accent4 에 lumMod 50% → #176ECF, alpha 82%. */
+.cover-slide{display:block;padding:0;background:#fff}
+.cvr{position:absolute;inset:0;overflow:hidden}
+/* 배경 사진: 레이아웃 '그림 8' — 0,0 / 폭 65.10% / 높이 100%, 원본을 좌 21.187% · 우 6.875% 잘라 씀 */
+.cvr-photo{position:absolute;left:0;top:0;width:65.10%;height:100%;overflow:hidden}
+/* 사진은 표지와 마지막 장이 같이 쓰므로 base64 를 --cover-photo 에 한 번만 담는다(파일 크기).
+   표시 폭 139.01% · 왼쪽 -29.45% = 원본을 좌 21.187% 잘라 쓰는 것과 같다. */
+.cvr-photo:before{content:"";position:absolute;top:0;left:-29.45%;width:139.01%;height:100%;
+ background-image:var(--cover-photo);background-size:100% 100%;background-repeat:no-repeat}
+/* 레이아웃 '직사각형 9' — 사진 위 tx1 60% 덮개 */
+.cvr-veil{position:absolute;left:0;top:0;width:65.10%;height:100%;background:rgba(30,30,30,.6)}
+/* 슬라이드 'Rectangle 5' — accent4 lumMod 50% · alpha 82%.
+   원본은 사진 밖(오른쪽)에서 흰 바탕과 섞여 흰 글자 대비가 3.7:1 밖에 안 나오고 x 65.1% 에 이음매가 보인다.
+   그래서 띠 바닥에 템플릿이 쓰는 것과 같은 덮개(tx1 60%)를 한 겹 깔아 좌·우 톤을 맞췄다(대비 5.1:1). */
+.cvr-band,.cvr-bandbase{position:absolute;left:8.32%;top:18.08%;width:85.93%;height:60.26%}
+.cvr-bandbase{background:rgba(30,30,30,.6)}
+.cvr-band{background:rgba(23,110,207,.82)}
+.cvr-tx{position:absolute}
+/* TextBox 8 — 과정명. 14pt, 오른쪽 맞춤, 글자색은 기본(tx1) */
+.cv-course{left:74.32%;top:3.79%;width:25.31%;text-align:right;font-size:18.7px;line-height:1.5;color:var(--ink);margin:0;font-weight:500}
+.cv-course b{display:block;font-weight:700}
+/* TextBox 4 — 제목. 48pt, Pretendard Black(→ Freesentation 9 Black), 흰색 */
+.cv-title{left:12.63%;top:28.93%;width:57.21%;margin:0;font-size:64px;line-height:1.18;font-weight:900;color:#fff;letter-spacing:-.02em}
+/* TextBox 6 — 부제. 기본 18pt, 흰색 */
+.cv-sub{left:12.87%;top:53.33%;width:62%;margin:0;font-size:24px;line-height:1.45;color:#fff;font-weight:500}
+/* TextBox 10 — 발표자 영역. 기본 18pt, 오른쪽 맞춤, 흰색 */
+.cv-who{left:59.6%;top:70.56%;width:33.1%;margin:0;text-align:right;font-size:24px;line-height:1.5;color:#fff;font-weight:700}
+.cv-who i{font-style:normal;font-weight:500;opacity:.85;margin-right:10px}
+/* 아래 오른쪽 — 주관 ㅣ 로고 2개 (레이아웃 그대로) */
+/* 템플릿은 이 줄을 y 94.08%(슬라이드 맨 아래)에 두지만, 거기는 조작 막대(아래 40px)에 가리고
+   우측 하단 쪽 번호와도 겹친다. 그래서 줄 전체를 위로 25px · 왼쪽으로 80px 옮겼다(서로 간격 유지). */
+.cv-host,.cv-bar{display:block}
+.cv-host{left:61.75%;top:90.62%;width:8.74%;text-align:right;font-size:13.3px;line-height:1.6;color:var(--ink);margin:0}
+.cv-bar{left:74.35%;top:90.62%;width:5.2%;text-align:right;font-size:13.3px;line-height:1.6;color:var(--ink);margin:0}
+.cv-logo1{left:70.48%;top:90.61%;width:6.45%}
+.cv-logo2{left:79.50%;top:91.07%;width:12.51%}
+.cv-logo1 img,.cv-logo2 img{display:block;width:100%;height:auto;border:0}
+/* 가상 데이터 고지 — 띠 밖(사진 위)에 두면 흰 글자 대비가 4.4:1 까지 떨어져 띠 안으로 넣었다 */
+.cv-note{left:12.87%;top:70.2%;margin:0}
+.cv-note .tbd{color:#fff;border-color:rgba(255,255,255,.72)}
+
+/* 마지막 장 — 제목과 주소를 띠 세로 가운데(18.08%~78.34%, 가운데 48.2%)에 모은다 */
+.cvr.end .cv-title{top:39%}
+.cvr.end .cv-sub{top:53%}
+.cv-url{font-family:var(--mono);font-size:22px;letter-spacing:0}
+.cv-url i{font-style:normal;font-family:var(--font);font-size:24px;font-weight:600;opacity:.85;margin-right:16px}
+
+/* 숫자 타일 */
+.nums{display:grid;gap:16px;margin-top:14px}
+.nums.n3{grid-template-columns:repeat(3,1fr)}
+.nums.n4{grid-template-columns:repeat(4,1fr)}
+.num{background:var(--surf);border:1px solid var(--line);border-top:6px solid var(--brand);padding:14px 18px 16px}
+.num>b{display:block;font-size:35px;line-height:1.12;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.num span{display:block;font-size:19px;line-height:1.36;color:var(--mute);margin-top:8px}
+
+/* 패널(얻은 것 / 포기한 것, 결과 / 남은 일) */
+.pan{background:#fff;border:1px solid var(--line);border-top:5px solid var(--brand);padding:14px 20px 10px}
+.pan.off{border-top-color:#A5A5A5}
+.pan h2{font-size:22px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.pan ul.b li{font-size:21px;line-height:1.4;margin-bottom:10px;padding-left:22px}
+.pan ul.b li:before{top:.56em;width:8px;height:8px}
+.pan.off ul.b li:before{background:#A5A5A5}
+
+/* 어려웠던 것 — 문제 / 고친 것 / 배운 것 */
+.cards{margin-top:8px}
+.card{display:grid;grid-template-columns:40px 1fr;gap:14px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--brand);padding:12px 18px 13px;margin:0 0 15px}
+.card>b{font-size:26px;font-weight:800;color:var(--brand);line-height:1.5}
+.card dl{margin:0;display:grid;grid-template-columns:90px 1fr;row-gap:5px;column-gap:12px;font-size:20px;line-height:1.4}
+.card dt{color:var(--gray);font-weight:700}
+.card dd{margin:0;color:var(--ink)}
+.card dd.fix{color:var(--mute)}
+.card dd.learn{font-weight:700}
+
+/* 과제 단계 띠 */
+.phase{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0 18px}
+.phase span{background:#fff;border:1px solid var(--line);border-top:4px solid #D2D2D2;padding:7px 4px;text-align:center;font-size:19px;font-weight:700;line-height:1.3}
+.phase span.on{border-top-color:var(--brand);background:var(--pale)}
+.phase span.off{color:#5A5A5A}  /* --gray 는 연회색 띠 위에서 4.5:1 미달 */
+
+/* 상태 색 범례 — 화면 규칙 그대로임을 한 번 밝힌다 */
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:11px;font-size:19px;color:var(--mute)}
+.legend span{color:#fff;font-weight:700;padding:4px 11px;font-size:18px}
+.legend span.n{background:#304163}.legend span.d{background:#516C8D}.legend span.r{background:#a3201a}
+.legend span.g{background:#5A6066}
+
+/* 캡처 2장 */
+.shotwide{display:grid;grid-template-columns:700px 1fr;gap:28px;align-items:start;margin-top:6px}
+.shotwide img{width:100%}
+.shotwide ul.b li{font-size:20px;line-height:1.38;margin-bottom:9px}
+.shotwide figcaption{line-height:1.35}
+
+/* 2단 */
+.cols.top{align-items:start}
+.cols.g20{gap:20px}
+
+/* 본문 목록은 조금 더 띄운다(장마다 아래가 비어 보이지 않게) */
+.body>ul.b>li{margin-bottom:15px}
+
+.dgwrap.tight{margin-top:10px}
+
+/* 움직임 기준 — "글은 한 번에, 그림은 계속 움직인다".
+   · 슬라이드 전환: 짧은 페이드 하나(이동·확대 없음)
+   · 글머리 항목을 클릭마다 하나씩 띄우는 것은 7·8번 말고는 쓰지 않는다(build_deck_core.mjs STEPPED)
+   · 다이어그램의 흐르는 점(.pulse)과 끊김 점멸(.blink)은 이 발표의 주제라서 그대로 둔다 —
+     클릭과 무관하게 슬라이드가 뜨는 순간부터 저절로 돈다. */
+.slide{transition:opacity .22s ease,visibility 0s linear .22s}
+.slide[data-state=before],.slide[data-state=after]{transform:none}
+.slide[data-state=active]{transition-delay:0s}
+.slide [data-step]{transform:none;transition:opacity .2s ease}
+/* 끊김 점멸 — 상자 전체를 흐리게 하면 흰 글자가 같이 사라진다. 바탕색만 네이비 두 가지 사이에서 오간다
+   (화면 규칙과 같은 계열: #304163 끊김 ↔ #516C8D. 흰 글자 대비 10.2:1 / 5.4:1 로 어느 쪽이든 읽힌다). */
+@keyframes dgblink{0%,45%{fill:#304163;stroke:#304163}62%,85%{fill:#516C8D;stroke:#516C8D}100%{fill:#304163;stroke:#304163}}
+.dg .blink rect{animation:dgblink 1.5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.dg .blink rect{animation:none!important}}
