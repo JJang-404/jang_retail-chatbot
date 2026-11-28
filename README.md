@@ -71,11 +71,14 @@ bash app/scripts/verify-infra.sh
 
 ## 문서
 
-- [1주차 산출물 목록](실습산출물/1주차/00_산출물목록.md)
-- [2주차 산출물 목록](실습산출물/2주차/00_산출물목록.md)
-- [아키텍처 설계](실습산출물/1주차/P3_설계/W1-P3-01_아키텍처설계서.md)
-- [데이터 설계](실습산출물/1주차/P3_설계/W1-P3-02_데이터설계서.md)
-- [테스트 시나리오](실습산출물/1주차/P5_테스트/W1-P5-01_테스트시나리오.md)
+GitHub 파일 보기에서 일시적인 `503` 오류가 발생하면 각 항목의 **Raw** 링크로 바로 열 수 있습니다.
+
+- [발표 내용 정본](발표/발표내용_정본.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/발표/발표내용_정본.md)
+- [1주차 산출물 목록](실습산출물/1주차/00_산출물목록.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/00_산출물목록.md)
+- [2주차 산출물 목록](실습산출물/2주차/00_산출물목록.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/2주차/00_산출물목록.md)
+- [아키텍처 설계](실습산출물/1주차/P3_설계/W1-P3-01_아키텍처설계서.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P3_설계/W1-P3-01_아키텍처설계서.md)
+- [데이터 설계](실습산출물/1주차/P3_설계/W1-P3-02_데이터설계서.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P3_설계/W1-P3-02_데이터설계서.md)
+- [테스트 시나리오](실습산출물/1주차/P5_테스트/W1-P5-01_테스트시나리오.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P5_테스트/W1-P5-01_테스트시나리오.md)
 
 ## 보안 주의
 
