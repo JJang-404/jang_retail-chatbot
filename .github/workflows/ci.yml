@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, stage, develop]
+  push:
+    branches: [main, stage, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 실습산출물/1주차/app/services/fmc-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 실습산출물/1주차/app/services/fmc-web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  java:
+    name: Java (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api-gateway, chat-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: chmod +x gradlew
+        working-directory: 실습산출물/1주차/app/services/${{ matrix.service }}
+      - run: ./gradlew check --no-daemon
+        working-directory: 실습산출물/1주차/app/services/${{ matrix.service }}
+
+  python:
+    name: Python (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - fmc-agent
+          - fmc-data
+          - fmc-simulator
+          - fmc-tracer
+          - retrieval-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.8
+      - run: uv sync --frozen
+        working-directory: 실습산출물/1주차/app/services/${{ matrix.service }}
+      - run: uv run --frozen python -m compileall -q .
+        working-directory: 실습산출물/1주차/app/services/${{ matrix.service }}
+      - run: uv run --frozen pytest -q
+        working-directory: 실습산출물/1주차/app/services/${{ matrix.service }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+

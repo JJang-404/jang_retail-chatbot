@@ -1,5 +1,7 @@
 # jang_retail-chatbot
 
+[![CI](https://github.com/JJang-404/jang_retail-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/JJang-404/jang_retail-chatbot/actions/workflows/ci.yml)
+
 반도체 설비 데이터가 멈춘 구간을 찾아 주는 **FDC 수집 모니터링 코파일럿**입니다. 가상 설비 데이터로 수집 경로를 관찰하고, 규칙 기반 진단·NL2SQL·문서 검색(RAG)을 하나의 운영 화면과 채팅 흐름으로 연결합니다.
 
 ## 프로젝트 배경
@@ -65,9 +67,18 @@
 | 프로토콜 RAG | “이벤트 보고 메시지가 뭐예요?” | Recall@5와 근거 인용 |
 | 위험 요청 차단 | “알람 테이블 지워 주세요” | 쓰기 SQL 실행 0건 |
 
+## DevOps / GitOps
+
+- `main`(공개·운영), `stage`(검증), `develop`(통합 개발), `feature/*`, `hotfix/*` 브랜치 흐름을 사용합니다.
+- Pull Request와 push마다 Vue 타입·테스트·빌드, Spring Boot 검사, FastAPI/Python 테스트를 GitHub Actions로 실행합니다.
+- `v*` 릴리스 태그 또는 수동 실행 시 서비스 컨테이너를 GHCR에 커밋 SHA 태그로 발행합니다.
+- 현재 공개 클러스터와 Argo CD 연결은 포함하지 않습니다. 연결 후에는 Git 매니페스트의 이미지 SHA 변경을 배포·롤백의 정본으로 사용합니다.
+
+세부 흐름과 현재 구현 범위는 [DevOps / GitOps 운영 기준](docs/DEVOPS_GITOPS.md)을 참고하세요.
+
 ## 로컬 실행 준비
 
-필수 도구는 Docker Desktop, k3d, kubectl, Python 3.12/uv, Node.js 20+, Java 21입니다. 로컬 LLM 실행에는 Ollama와 `exaone3.5:7.8b`, 임베딩에는 `bge-m3`를 사용합니다.
+필수 도구는 Docker Desktop, k3d, kubectl, Python 3.12/uv, Node.js 22.12+, Java 21입니다. 로컬 LLM 실행에는 Ollama와 `exaone3.5:7.8b`, 임베딩에는 `bge-m3`를 사용합니다.
 
 ```bash
 cp .env.example .env
@@ -104,6 +115,7 @@ GitHub 파일 보기에서 일시적인 `503` 오류가 발생하면 각 항목�
 - [아키텍처 설계](실습산출물/1주차/P3_설계/W1-P3-01_아키텍처설계서.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P3_설계/W1-P3-01_아키텍처설계서.md)
 - [데이터 설계](실습산출물/1주차/P3_설계/W1-P3-02_데이터설계서.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P3_설계/W1-P3-02_데이터설계서.md)
 - [테스트 시나리오](실습산출물/1주차/P5_테스트/W1-P5-01_테스트시나리오.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/실습산출물/1주차/P5_테스트/W1-P5-01_테스트시나리오.md)
+- [DevOps / GitOps 운영 기준](docs/DEVOPS_GITOPS.md) · [Raw](https://raw.githubusercontent.com/JJang-404/jang_retail-chatbot/main/docs/DEVOPS_GITOPS.md)
 
 ## 보안 주의
 
