@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: fmc-data API
-  version: 0.2.0
+  version: 0.3.0
   summary: 수집 경로 상태·값 판정·알람 조회 + 모니터링 재설계(추세·전처리·SQL 창) (코드 판정, LLM 없음)
   description: |
     W1-P3-01(FMC판) 초안. 구성요소 FC-09, 결정 ADR-202(Python FastAPI)·ADR-203(판정은 코드).
@@ -15,6 +15,14 @@ info:
 
     [제안] 표시: `/api/fmc/equipment/{equipmentId}/judgement` 경로는 정본에 없다(ADR-202에 "값 판정 API"만 있음). W1-P3-01 §3 #7.
 
+    0.3.0 (2026-11-28, W1-P3-06 Q 동시 다발 이상): 한 장비에 값 이상·경로 이상이 여러 개 동시에 있어도 모두 보인다(모니터링 기본).
+    값 이상은 센서 계통(group: rf·gas·thermal·vacuum·oes)마다 따로 판정·추적한다 — 계통마다 분류·시작 시각·영향 웨이퍼·ops.alert 전이.
+    추가(하위 호환, 기존 필드 그대로): `Judgement.anomalies[]`(지금 이상인 계통 전부, 맨 앞 = 가장 심한 것 = 기존 단일 필드와 같은 값),
+    `ValueAnomaly.group·since·affected_wafers`, `PathStatus.faults[]`(자기 상태가 ok 아닌 구간 전부, 경로 순서),
+    `EquipmentSummary.states[]·value_anomalies[]·path_faults[]`, `LineSummary.faults_total`.
+    `EquipmentSummary.state`는 그대로 하나(가장 심한 것: down > delayed > anomaly)이고 나머지는 states[]로 함께 준다.
+    0.3.0 추가(2026-11-28 실측 뒤): 지연 판정에 '늦게 도착'을 더함 — 구간의 최근 수신 지연(received_ts − event_ts, 최근 5건 중앙값)이
+    기대 주기를 넘으면 delayed(FMC-F001-AC1 보충). 끊김(down)은 그대로 경과 시간 × 5. `Hop.latency_s`·`PathFault.latency_s`(초, 모르면 null).
     0.2.0 (2026-11-27, W1-P3-06 모니터링 재설계 §3-1): 경로 9개 추가(line/summary·sensors·trend·trace·tttm·preprocess/config GET·PUT·
     sql POST·sql/examples), `/equipment` 항목에 state·last_rx_age_s·lot_id·wafer_id·recipe_id·step_id·chamber_id 추가,
     `/alerts` 항목에 kind·value_anomaly(값 이상 7항목) 추가. 기존 경로·필드는 그대로(하위 호환).
@@ -771,6 +779,83 @@ components:
         value_alarm:
           type: boolean
           description: 최근 값 판정 알람 여부(상세는 judgement)
+        states:
+          type: array
+          description: '0.3.0 — 지금 함께 있는 상태 전부(예: [down, anomaly]). 정상이면 [normal]. state는 이 중 가장 심한 것'
+          items:
+            type: string
+            enum: [normal, delayed, down, anomaly, requal]
+        value_anomalies:
+          type: array
+          description: 0.3.0 — 지금 이상인 값 계통 전부(짧은 형식, 상세는 judgement.anomalies). 심한 순
+          items:
+            $ref: '#/components/schemas/ValueAnomalyBrief'
+        path_faults:
+          type: array
+          description: 0.3.0 — 자기 상태가 ok 아닌 경로 구간 전부(경로 순서). 상세는 path.faults
+          items:
+            $ref: '#/components/schemas/PathFault'
+    ValueAnomalyBrief:
+      type: object
+      required: [group, label, svid, sensor, z, since]
+      description: 0.3.0 — 값 이상 계통 한 개 요약(표·배너 머리)
+      properties:
+        group:
+          $ref: '#/components/schemas/SensorGroup'
+        label:
+          type: string
+          description: 원인 분류(Classification.label)
+        svid:
+          type: integer
+        sensor:
+          type: string
+          description: 그 계통에서 가장 크게 벗어난 센서
+        z:
+          type: number
+        since:
+          type: string
+          format: date-time
+          description: 이 계통 이상이 시작된 시각(ok → anomaly 전이)
+    SensorGroup:
+      type: string
+      enum: [rf, gas, thermal, vacuum, oes]
+      description: |
+        0.3.0 — 센서 계통. 값 이상은 계통마다 따로 판정·추적한다(한 장비에 여러 계통 이상이 동시에 날 수 있음).
+        rf = HF_VRMS·HF_LOAD·HF_TUNE·RF_REF_POWER · gas = NH3_FLOW·SIH4_FLOW · thermal = HTR_PV·HTR_OUT ·
+        vacuum = CHAMBER_PRESSURE·APC_POS · oes = SPOES_N367 (센서 목록 = fmc-simulator config/live.yaml)
+    PathFault:
+      type: object
+      required: [hop_id, hop_kind, state, cause]
+      description: 0.3.0 — ok가 아닌 경로 구간 한 개
+      properties:
+        hop_id:
+          $ref: '#/components/schemas/IdToken'
+        hop_kind:
+          type: string
+          enum: [equipment, link, collector, sensor_controller]
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/HopState'
+        since:
+          type: [string, 'null']
+          format: date-time
+          description: 이 구간이 ok에서 벗어난 시각(모르면 null)
+        gap_s:
+          type: [number, 'null']
+        latency_s:
+          type: [number, 'null']
+          description: 최근 수신 지연(received − event, 5건 중앙값, 초)
+        expected_s:
+          type: [number, 'null']
+        owner:
+          type: string
+        cause:
+          type: boolean
+          description: 원인 구간(diagnosis.hop_id)이면 true
+        note:
+          type: [string, 'null']
+          description: "원인 구간보다 설비 쪽이면 '확인 불가(상류 끊김)'(원인 지연이면 '확인 불가(상류 지연)') — 이 구간 자체 이상인지 판단 불가. 그래도 목록에서 빼지 않는다"
     PathStatus:
       type: object
       required: [equipment_id, as_of, hops, diagnosis, simulated]
@@ -787,6 +872,11 @@ components:
             $ref: '#/components/schemas/Hop'
         diagnosis:
           $ref: '#/components/schemas/Diagnosis'
+        faults:
+          type: array
+          description: 0.3.0 — 자기 상태가 ok 아닌 구간 전부(경로 순서). 원인 구간 하나만이 아니라 지연·끊김·확인 불가 모두
+          items:
+            $ref: '#/components/schemas/PathFault'
         simulated:
           type: boolean
     Hop:
@@ -811,6 +901,9 @@ components:
         gap_s:
           type: [number, 'null']
           description: 판정 시각 - last_seen(초)
+        latency_s:
+          type: [number, 'null']
+          description: 0.3.0 — 최근 수신 지연(received_ts − event_ts) 최근 5건 중앙값(초). 기대 주기를 넘으면 delayed. 모르면 null
         expected_s:
           type: number
           description: 기대 주기(expected_interval_s)
@@ -822,9 +915,10 @@ components:
           type: [string, 'null']
           description: |
             표시 보조(W1-P3-06 K). 원인 구간(diagnosis.hop_id, 수집기까지)보다 설비 쪽 구간이 지연·끊김으로 보이면 그 신호는 원인 구간을
-            지나 오므로 판단할 수 없다 → state=unknown, note='확인 불가(상류 끊김)'(시제품 E 표시). 그 밖 null.
+            지나 오므로 판단할 수 없다 → state=unknown, note='확인 불가(상류 끊김)'(시제품 E 표시).
+            0.3.0: 원인 구간이 지연(끊김 아님)이면 note='확인 불가(상류 지연)'. 그 밖 null.
             판정·원인 지목·알람·EquipmentSummary.worst_state는 바꾸지 않는다.
-          examples: ['확인 불가(상류 끊김)']
+          examples: ['확인 불가(상류 끊김)', '확인 불가(상류 지연)']
     Diagnosis:
       type: object
       required: [hop_id, state, message]
@@ -874,6 +968,13 @@ components:
         auto_requalify:
           type: boolean
           description: 원인이 챔버 상태가 아니면 항상 false(FMC-F002-AC5). 조치는 사람이 고른다
+        anomalies:
+          type: array
+          description: |
+            0.3.0 — 지금 이상인 값 계통 전부(심한 순: |z| 큰 것부터). 비어 있으면 값 이상 없음.
+            맨 앞 항목 = 위 단일 필드(rule·sensors·classification·recommended_action)와 같은 이상(하위 호환)
+          items:
+            $ref: '#/components/schemas/ValueAnomaly'
         simulated:
           type: boolean
     SensorDeviation:
@@ -962,6 +1063,17 @@ components:
             $ref: '#/components/schemas/SensorDeviation'
         auto_requalify:
           type: boolean
+        group:
+          $ref: '#/components/schemas/SensorGroup'
+        since:
+          type: [string, 'null']
+          format: date-time
+          description: 0.3.0 — 이 계통 이상 시작 시각
+        affected_wafers:
+          type: array
+          description: 0.3.0 — 이 계통 이상이 시작된 뒤 알람 난 웨이퍼(최근 50매 이내)
+          items:
+            type: string
     Kpi:
       type: object
       required: [fp_rate, detection_rate, judged_wafers]
@@ -969,13 +1081,25 @@ components:
         판정 루프가 켜져 있으면 루프 시작 뒤 누계(source=judge_loop). 루프가 꺼져 있으면 판정 웨이퍼 수만(source=computed).
         정답 = fmc-live `/demo/state`의 값 이상 주입(path: 제외)을 루프가 이력으로 기억한 것(해제된 주입 포함).
         fp_rate(오경보율) = 정답 '정상'인데 알람 난 웨이퍼 / 정답을 아는 판정 웨이퍼(정상 + 이상).
-        detection_rate(탐지율) = 정답 '이상' 중 알람 난 웨이퍼 / 정답 '이상' 웨이퍼.
+        detection_rate(탐지율) = **주입 건 기준**(0.3.0, 2026-11-28) — 알람이 난 주입 건 / 끝난 주입 건.
+        정본 FMC-F002-AC4가 '이상 8종 각각 탐지율'이라 건 단위가 맞다. 웨이퍼 단위로 세면 드리프트가 커지기 전 구간이
+        전부 미탐지로 잡혀 정상 동작이 낮은 탐지율로 보인다(FMC-F008-AC5 — 값 이상은 서서히 진행).
+        detect_delay_wafers_p50 = 주입부터 그 건의 첫 알람까지 걸린 웨이퍼 수의 중앙값(FDC 탐지 지연).
         정답 모름(unknown_truth_wafers, 비율에서 뺌) = fmc-live를 못 읽은 주기, 해제 시각 근처·해제 뒤 30초 안에 시작한 웨이퍼.
       properties:
         fp_rate:
           type: [number, 'null']
         detection_rate:
           type: [number, 'null']
+        injected_events:
+          type: integer
+          description: 0.3.0 — 정답을 아는 주입 건 수(해제된 것 포함)
+        detected_events:
+          type: integer
+          description: 0.3.0 — 그중 알람이 난 건 수
+        detect_delay_wafers_p50:
+          type: [number, 'null']
+          description: 0.3.0 — 주입 → 첫 알람 웨이퍼 수 중앙값(모르면 null)
         judged_wafers:
           type: integer
         alarm_wafers:
@@ -1012,6 +1136,9 @@ components:
         alarms_today:
           type: integer
           description: 오늘(UTC+9 하루) ops.alert 행 수
+        faults_total:
+          type: integer
+          description: 0.3.0 — 지금 라인 전체의 이상 건수(값 이상 계통 + ok 아닌 경로 구간, 장비 여러 대·한 장비 여러 건 모두 합)
         kpi:
           $ref: '#/components/schemas/Kpi'
         simulated:
