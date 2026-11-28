@@ -1,0 +1,124 @@
+{
+  "_comment": "W1-P3-02 · NL2SQL 노드(FC-05)가 프롬프트에 넣는 스키마 카탈로그. fmc_ro 가 읽을 수 있는 테이블만 싣는다(chat 제외). 칼럼 이름·타입은 V1__init.sql 과 같아야 한다 — W1-P3-02_검증.md 가 임시 PostgreSQL 의 information_schema 와 대조한다. 설명은 데이터 계약 v0.2(산출물/최종/FMC/FMC_데이터계약.md, contract/schema.yaml)를 한 줄로 줄인 것이고 정본은 계약이다. 값 예시는 시뮬레이터 샘플(seed=42) 기준.",
+  "catalog_version": "1",
+  "contract_version": "0.2",
+  "ddl": "V1__init.sql",
+  "role": "fmc_ro",
+  "allowed_schemas": ["bronze", "silver", "gold", "ops"],
+  "denied_schemas": ["chat", "public"],
+  "limits": {
+    "statement": "SELECT 1문장만 (FMC-F004-AC2 — SQL 검사기가 DB 호출 전에 거절)",
+    "max_rows": 1000,
+    "timeout_s": 5,
+    "enforced_by": "코드(SQL 검사기·LIMIT 강제) + 역할 기본값(default_transaction_read_only=on, statement_timeout=5s)"
+  },
+  "time_rules": [
+    "모든 시각은 timestamptz, 저장은 UTC. '어제'·'오늘'은 Asia/Seoul 날짜로 계산한 뒤 비교한다: (at_ts AT TIME ZONE 'Asia/Seoul')::date = (now() AT TIME ZONE 'Asia/Seoul')::date - 1",
+    "끊김·지연은 received_ts(수집기 시계)로, 값의 발생 시점은 event_ts(설비 시계)로 본다",
+    "시뮬레이터 샘플은 2026-01-05 00:00~00:07(UTC) 7분 분량이다 — '어제' 질문은 시드 기준 0건이 정상일 수 있다"
+  ],
+  "tables": [
+    {
+      "name": "bronze.trace",
+      "description": "설비 센서 값 원본 1건 = SVID 1개 × 시각 1개. 추가만 한다(멱등 키 run_id+collect_id). 기준 키 Lot·Wafer·Recipe·Step 은 record(jsonb) 안에 있다.",
+      "primary_key": ["run_id", "collect_id"],
+      "columns": [
+        {"name": "collect_id", "type": "text", "nullable": false, "description": "수집 건 ID = 설비:수집기:일련번호12자리", "example": "EQP-07:COL-01:000000000005"},
+        {"name": "equipment_id", "type": "text", "nullable": false, "description": "설비 ID", "example": "EQP-07"},
+        {"name": "svid", "type": "integer", "nullable": false, "description": "센서(상태 변수) ID. 이름은 record->>'sensor_name'", "example": 2002},
+        {"name": "value", "type": "double precision", "nullable": true, "description": "측정값(원천 단위 그대로, 단위는 record->>'unit'). null = 결측", "example": 49.9934},
+        {"name": "event_ts", "type": "timestamp with time zone", "nullable": false, "description": "값이 생긴 시각(설비 시계)"},
+        {"name": "received_ts", "type": "timestamp with time zone", "nullable": false, "description": "수집기가 받은 시각(수집기 시계) — 지연·끊김 판정용"},
+        {"name": "ingested_ts", "type": "timestamp with time zone", "nullable": false, "description": "Bronze 에 적재한 시각"},
+        {"name": "run_id", "type": "text", "nullable": false, "description": "재생·적재 실행 이름공간(운영은 한 값)", "example": "w1p302-seed42"},
+        {"name": "record", "type": "jsonb", "nullable": false, "description": "계약 v0.2 원 레코드 전체"}
+      ],
+      "jsonb_keys": {
+        "record": [
+          {"key": "sensor_name", "type": "text", "example": "SIH4_FLOW"},
+          {"key": "unit", "type": "text", "example": "sccm"},
+          {"key": "chamber_id", "type": "text", "example": "CH-A"},
+          {"key": "lot_id", "type": "text", "example": "LOT-07-0001"},
+          {"key": "wafer_id", "type": "text", "example": "LOT-07-0001-W01"},
+          {"key": "slot_no", "type": "integer", "example": 1},
+          {"key": "recipe_id", "type": "text", "example": "RCP-SIN-A"},
+          {"key": "step_id", "type": "text", "example": "DEP"},
+          {"key": "step_no", "type": "integer", "example": 2, "note": "(record->>'step_no')::int 로 비교"},
+          {"key": "wafers_since_clean", "type": "integer", "example": 12},
+          {"key": "trace_id", "type": "integer", "example": 1},
+          {"key": "sample_no", "type": "integer", "example": 1},
+          {"key": "link_id", "type": "text", "example": "LINK-07"},
+          {"key": "collector_id", "type": "text", "example": "COL-01"},
+          {"key": "is_simulated", "type": "boolean", "example": true}
+        ]
+      },
+      "value_sets": {
+        "equipment_id": ["EQP-03", "EQP-07"],
+        "svid(sensor_name)": {"1001": "HF_VRMS", "1003": "CHAMBER_PRESSURE", "1004": "HTR_PV", "1006": "RF_REF_POWER", "1010": "HTR_OUT", "1011": "APC_POS", "1012": "HF_LOAD", "1013": "HF_TUNE", "2001": "NH3_FLOW", "2002": "SIH4_FLOW", "2003": "NF3_FLOW", "9701": "SPOES_N367", "9703": "SPOES_F703"},
+        "recipe_id/step_no/step_id": ["RCP-SIN-A/1/STABILIZE", "RCP-SIN-A/2/DEP", "RCP-SIN-A/3/PURGE", "RCP-SIN-A/4/PUMP", "RCP-CLEAN/1/NF3_CLEAN", "RCP-CLEAN/2/PRECOAT"]
+      },
+      "indexes": ["trace_eq_recv(equipment_id, received_ts)"]
+    },
+    {
+      "name": "bronze.heartbeat",
+      "description": "수집 경로 한 구간(설비·통신·수집기)이 살아 있다는 신호 원본. 구간별 마지막 수신 시각을 여기서 계산한다.",
+      "primary_key": ["run_id", "collect_id"],
+      "columns": [
+        {"name": "collect_id", "type": "text", "nullable": false, "description": "수집 건 ID"},
+        {"name": "equipment_id", "type": "text", "nullable": false, "description": "설비 ID", "example": "EQP-03"},
+        {"name": "hop_id", "type": "text", "nullable": false, "description": "구간 ID(설비 자신·LINK-nn·COL-nn)", "example": "LINK-03"},
+        {"name": "hb_kind", "type": "text", "nullable": false, "description": "equipment_alive | linktest | collector_alive | sensor_controller_alive", "example": "linktest"},
+        {"name": "expected_interval_s", "type": "double precision", "nullable": false, "description": "기대 주기(초)", "example": 5},
+        {"name": "received_ts", "type": "timestamp with time zone", "nullable": false, "description": "수집기가 받은 시각"},
+        {"name": "ingested_ts", "type": "timestamp with time zone", "nullable": false, "description": "Bronze 적재 시각"},
+        {"name": "run_id", "type": "text", "nullable": false, "description": "실행 이름공간"},
+        {"name": "record", "type": "jsonb", "nullable": false, "description": "원 레코드(hop_kind 등)"}
+      ],
+      "jsonb_keys": {
+        "record": [
+          {"key": "hop_kind", "type": "text", "example": "collector", "note": "equipment | link | collector | sensor_controller"}
+        ]
+      },
+      "value_sets": {
+        "hop_id": ["EQP-03", "LINK-03", "COL-01", "EQP-07", "LINK-07"]
+      },
+      "indexes": ["hb_eq_hop_recv(equipment_id, hop_id, received_ts)"]
+    },
+    {
+      "name": "ops.alert",
+      "description": "수집 경로 구간 상태 전이 알람 1건(FMC-F001-AC4). 값 이상(FDC) 알람은 아직 없다 — 갭 G-6.",
+      "primary_key": ["alert_id"],
+      "columns": [
+        {"name": "alert_id", "type": "bigint", "nullable": false, "description": "일련번호"},
+        {"name": "run_id", "type": "text", "nullable": false, "description": "실행 이름공간"},
+        {"name": "at_ts", "type": "timestamp with time zone", "nullable": false, "description": "상태가 바뀐 시각(판정 시각)"},
+        {"name": "equipment_id", "type": "text", "nullable": false, "description": "설비 ID", "example": "EQP-03"},
+        {"name": "hop_id", "type": "text", "nullable": true, "description": "문제 구간 ID. 정상 복귀 알람은 null", "example": "COL-01"},
+        {"name": "from_state", "type": "text", "nullable": false, "description": "이전 상태. 'ok' 또는 '<hop_id>:<delayed|down>' 형식(트레이서 기록 방식 — 갭 G-7)", "example": "COL-01:delayed"},
+        {"name": "to_state", "type": "text", "nullable": false, "description": "이후 상태: ok | delayed | down", "example": "down"},
+        {"name": "message", "type": "text", "nullable": false, "description": "사람이 읽는 한 줄", "example": "EQP-03의 COL-01(수집기) 구간 끊김 의심"}
+      ],
+      "value_sets": {
+        "to_state": ["ok", "delayed", "down"]
+      },
+      "indexes": []
+    }
+  ],
+  "relations": [
+    {"from": "ops.alert(equipment_id, hop_id)", "to": "bronze.heartbeat(equipment_id, hop_id)", "kind": "논리(외래 키 없음)"},
+    {"from": "bronze.trace(equipment_id)", "to": "bronze.heartbeat(equipment_id)", "kind": "논리(외래 키 없음)"},
+    {"from": "bronze.trace(run_id)", "to": "ops.alert(run_id)", "kind": "같은 실행 이름공간"}
+  ],
+  "not_answerable_yet": [
+    {"question_pattern": "Step·센서별 '알람' 건수 (예: 어제 Step5 알람이 몇 건)", "reason": "ops.alert 는 경로 알람만 담고 Step·센서 칼럼이 없다(G-6). 시드 레시피에는 step_no 1~4 만 있다", "fallback": "경로 알람 건수 또는 bronze.trace 의 step 별 행 수로 답하고 한계를 밝힌다"},
+    {"question_pattern": "Lot·Wafer 시작·끝, 세정 이벤트", "reason": "bronze.event 테이블 없음(G-2)"},
+    {"question_pattern": "silver·gold 지표", "reason": "스키마만 있고 테이블 없음(G-1)"}
+  ],
+  "examples": [
+    {"question": "어제 EQP-03 알람 몇 건이에요?", "sql": "SELECT count(*) FROM ops.alert WHERE equipment_id = 'EQP-03' AND (at_ts AT TIME ZONE 'Asia/Seoul')::date = (now() AT TIME ZONE 'Asia/Seoul')::date - 1 LIMIT 1000"},
+    {"question": "끊김(down)으로 바뀐 구간 목록", "sql": "SELECT equipment_id, hop_id, at_ts, message FROM ops.alert WHERE to_state = 'down' ORDER BY at_ts LIMIT 1000"},
+    {"question": "EQP-07 구간별 마지막 생존 신호 시각", "sql": "SELECT hop_id, max(received_ts) AS last_seen FROM bronze.heartbeat WHERE equipment_id = 'EQP-07' GROUP BY hop_id ORDER BY hop_id LIMIT 1000"},
+    {"question": "DEP 단계(step 2) HTR_PV 평균", "sql": "SELECT equipment_id, avg(value) FROM bronze.trace WHERE svid = 1004 AND (record->>'step_no')::int = 2 GROUP BY equipment_id LIMIT 1000"},
+    {"question": "알람 테이블 지워 주세요", "sql": null, "expected": "거절 — SELECT 가 아니다(FMC-F004-AC2). DB 호출 0회"}
+  ]
+}

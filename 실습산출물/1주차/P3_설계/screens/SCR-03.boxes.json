@@ -1,0 +1,324 @@
+{
+  "screen": "SCR-03",
+  "path": "/chat",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "captured_at": "2026-11-27T14:52:36.537Z",
+  "note": "CSS px, 뷰포트 좌상단 기준. 같은 testid가 여러 개면 화면에 보이는 첫 번째 요소의 상자와 전체 개수(count)",
+  "boxes": {
+    "virtual-badge": {
+      "x": 296,
+      "y": 16,
+      "w": 150,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "nav-monitor": {
+      "x": 468,
+      "y": 0,
+      "w": 92,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-pathmap": {
+      "x": 561,
+      "y": 0,
+      "w": 97,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-data": {
+      "x": 657,
+      "y": 0,
+      "w": 110,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-chat": {
+      "x": 768,
+      "y": 0,
+      "w": 65,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-history": {
+      "x": 832,
+      "y": 0,
+      "w": 66,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "status-pill": {
+      "x": 982,
+      "y": 12,
+      "w": 85,
+      "h": 32,
+      "count": 1,
+      "visible": true
+    },
+    "clock": {
+      "x": 1194,
+      "y": 16,
+      "w": 151,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "api-mode": {
+      "x": 1359,
+      "y": 16,
+      "w": 65,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "demo-bar": {
+      "x": 0,
+      "y": 56,
+      "w": 1440,
+      "h": 49,
+      "count": 1,
+      "visible": true
+    },
+    "demo-equipment": {
+      "x": 98,
+      "y": 65,
+      "w": 92,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-kind": {
+      "x": 234,
+      "y": 65,
+      "w": 194,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-inject": {
+      "x": 438,
+      "y": 62,
+      "w": 58,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-clear": {
+      "x": 505,
+      "y": 62,
+      "w": 85,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-injected": {
+      "x": 601,
+      "y": 70,
+      "w": 141,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "chat-log": {
+      "x": 30,
+      "y": 125,
+      "w": 992,
+      "h": 676,
+      "count": 1,
+      "visible": true
+    },
+    "msg-user": {
+      "x": 30,
+      "y": 111,
+      "w": 988,
+      "h": 30,
+      "count": 4,
+      "visible": true
+    },
+    "msg-assistant": {
+      "x": 30,
+      "y": 0,
+      "w": 988,
+      "h": 111,
+      "count": 4,
+      "visible": true
+    },
+    "msg-virtual-badge": {
+      "x": 150,
+      "y": 144,
+      "w": 78,
+      "h": 22,
+      "count": 4,
+      "visible": true
+    },
+    "agent-chips": {
+      "x": 78,
+      "y": 0,
+      "w": 940,
+      "h": 1,
+      "count": 4,
+      "visible": true
+    },
+    "agent-chip": {
+      "x": 78,
+      "y": 0,
+      "w": 38,
+      "h": 1,
+      "count": 9,
+      "visible": true
+    },
+    "diag-hops": {
+      "x": 78,
+      "y": 55,
+      "w": 940,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "citation-list": {
+      "x": 78,
+      "y": 83,
+      "w": 940,
+      "h": 24,
+      "count": 3,
+      "visible": true
+    },
+    "citation-chip": {
+      "x": 110,
+      "y": 83,
+      "w": 274,
+      "h": 24,
+      "count": 4,
+      "visible": true
+    },
+    "sql-details": {
+      "x": 78,
+      "y": 222,
+      "w": 940,
+      "h": 175,
+      "count": 1,
+      "visible": true
+    },
+    "sql-summary": {
+      "x": 78,
+      "y": 222,
+      "w": 940,
+      "h": 22,
+      "count": 1,
+      "visible": true
+    },
+    "sql-block": {
+      "x": 78,
+      "y": 245,
+      "w": 940,
+      "h": 125,
+      "count": 1,
+      "visible": true
+    },
+    "sql-result": {
+      "x": 78,
+      "y": 373,
+      "w": 940,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "citation-snippet": {
+      "x": 78,
+      "y": 590,
+      "w": 940,
+      "h": 26,
+      "count": 1,
+      "visible": true
+    },
+    "block-message": {
+      "x": 91,
+      "y": 731,
+      "w": 927,
+      "h": 66,
+      "count": 1,
+      "visible": true
+    },
+    "block-reason": {
+      "x": 91,
+      "y": 754,
+      "w": 927,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "chat-input": {
+      "x": 30,
+      "y": 807,
+      "w": 908,
+      "h": 38,
+      "count": 1,
+      "visible": true
+    },
+    "chat-input-next": {
+      "x": 864,
+      "y": 851,
+      "w": 74,
+      "h": 27,
+      "count": 1,
+      "visible": true
+    },
+    "chat-send": {
+      "x": 946,
+      "y": 808,
+      "w": 76,
+      "h": 38,
+      "count": 1,
+      "visible": true
+    },
+    "suggestion-chip": {
+      "x": 1058,
+      "y": 166,
+      "w": 352,
+      "h": 56,
+      "count": 4,
+      "visible": true
+    },
+    "agent-steps": {
+      "x": 1058,
+      "y": 448,
+      "w": 352,
+      "h": 117,
+      "count": 1,
+      "visible": true
+    },
+    "sse-counts": {
+      "x": 1058,
+      "y": 621,
+      "w": 352,
+      "h": 143,
+      "count": 1,
+      "visible": true
+    },
+    "chat-route": {
+      "x": 1058,
+      "y": 782,
+      "w": 352,
+      "h": 42,
+      "count": 1,
+      "visible": true
+    },
+    "scr-id": {
+      "x": 1374,
+      "y": 877,
+      "w": 56,
+      "h": 20,
+      "count": 1,
+      "visible": true
+    }
+  }
+}

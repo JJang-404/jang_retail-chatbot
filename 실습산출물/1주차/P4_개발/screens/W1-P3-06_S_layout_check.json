@@ -1,0 +1,939 @@
+{
+  "base": "http://127.0.0.1:5186",
+  "widths": [
+    380,
+    453,
+    621,
+    900,
+    1440
+  ],
+  "rows": [
+    {
+      "route": "/monitor",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/path-map",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/path-map",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/path-map",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/path-map",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/path-map",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 5,
+      "ok": true
+    },
+    {
+      "route": "/chat",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/chat",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/chat",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/chat",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/chat",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/history",
+      "w": 380,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/history",
+      "w": 453,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/history",
+      "w": 621,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/history",
+      "w": 900,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    },
+    {
+      "route": "/history",
+      "w": 1440,
+      "overlap": 0,
+      "clipped": 0,
+      "perChar": 0,
+      "doc": 0,
+      "teal": 0,
+      "splits": 1,
+      "ok": true
+    }
+  ],
+  "splitRows": [
+    {
+      "route": "/monitor",
+      "w": 380,
+      "id": "banner-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 380,
+      "id": "col-split-left",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 380,
+      "id": "diagram-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 380,
+      "id": "trend-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 380,
+      "id": "col-split-right",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "id": "banner-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "id": "col-split-left",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "id": "diagram-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "id": "trend-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 453,
+      "id": "col-split-right",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "id": "banner-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "id": "col-split-left",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "id": "diagram-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "id": "trend-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 621,
+      "id": "col-split-right",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "id": "banner-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "id": "col-split-left",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "id": "diagram-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "id": "trend-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 900,
+      "id": "col-split-right",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "id": "banner-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "id": "col-split-left",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "id": "diagram-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "id": "trend-resize",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/monitor",
+      "w": 1440,
+      "id": "col-split-right",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/path-map",
+      "w": 380,
+      "id": "pathmap-split-handle",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/path-map",
+      "w": 453,
+      "id": "pathmap-split-handle",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/path-map",
+      "w": 621,
+      "id": "pathmap-split-handle",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/path-map",
+      "w": 900,
+      "id": "pathmap-split-handle",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/path-map",
+      "w": 1440,
+      "id": "pathmap-split-handle",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "id": "sb-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "id": "data-split-schema",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "id": "data-split-result",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "id": "data-split-examples",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 380,
+      "id": "data-split-pp",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "id": "sb-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "id": "data-split-schema",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "id": "data-split-result",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "id": "data-split-examples",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 453,
+      "id": "data-split-pp",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "id": "sb-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "id": "data-split-schema",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "id": "data-split-result",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "id": "data-split-examples",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 621,
+      "id": "data-split-pp",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "id": "sb-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "id": "data-split-schema",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "id": "data-split-result",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "id": "data-split-examples",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 900,
+      "id": "data-split-pp",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "id": "sb-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "id": "data-split-schema",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "id": "data-split-result",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "id": "data-split-examples",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/data",
+      "w": 1440,
+      "id": "data-split-pp",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/chat",
+      "w": 380,
+      "id": "chat-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/chat",
+      "w": 453,
+      "id": "chat-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/chat",
+      "w": 621,
+      "id": "chat-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/chat",
+      "w": 900,
+      "id": "chat-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/chat",
+      "w": 1440,
+      "id": "chat-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/history",
+      "w": 380,
+      "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/history",
+      "w": 453,
+      "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/history",
+      "w": 621,
+      "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/history",
+      "w": 900,
+      "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    },
+    {
+      "route": "/history",
+      "w": 1440,
+      "id": "history-split",
+      "lock": "ok",
+      "a": "ok",
+      "b": "ok",
+      "c": "ok",
+      "d": "ok"
+    }
+  ]
+}

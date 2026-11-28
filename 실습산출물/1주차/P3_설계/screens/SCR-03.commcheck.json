@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-03",
+  "path": "/chat",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 1,
+  "by_state": {
+    "comm": 1,
+    "delayed": 0
+  },
+  "checked": 6,
+  "bad": []
+}

@@ -1,0 +1,42 @@
+{
+  "_comment": "W1-P3-02 · FMC 공개 프로토콜 문서 컬렉션 fmc_kb_v1 설정. 출처(J-6): 리테일 실습산출물/1주차/app/platform/data/qdrant-kb.json 을 복사한 뒤 수정 — 컬렉션 kb_v1/별칭 kb → fmc_kb_v1/별칭 fmc-kb(2주차 fmc_kb_v2 가 넘겨받음), payload 를 FMC 문서 필드(doc_id·title·body·msg_id·source_url·accessed_at·license)로 교체. 적용 순서: (1) PUT /collections/fmc_kb_v1 본문=create (2) PUT /collections/fmc_kb_v1/index 를 payload_indexes 항목마다 (3) 포인트 upsert (4) POST /collections/aliases 본문=alias_actions. 포인트 ID = chunk_id 의 UUIDv5(Qdrant ID 는 정수 또는 UUID 만), payload 에 chunk_id 원문을 함께 둔다. 벡터 = bge-m3(ai-gateway 별칭 embed) 1024차원, 코사인. accessed_at 은 시드의 yyyy-MM-dd 를 적재 때 RFC 3339(…T00:00:00Z)로 바꿔 넣는다(datetime 색인용 — 임시 Qdrant v1.20.1 실측에서 날짜만 값도 범위 필터에 걸렸지만, 형식을 하나로 맞추려고 바꿔 넣는다. W1-P3-02_검증.md). payload_example 의 값은 시드 청크 PUB-PDF-CE#c3 을 줄인 것. 적용 전 _comment 키는 제거한다.",
+  "collection_name": "fmc_kb_v1",
+  "alias_name": "fmc-kb",
+  "create": {
+    "vectors": {
+      "size": 1024,
+      "distance": "Cosine"
+    },
+    "on_disk_payload": false
+  },
+  "payload_indexes": [
+    { "field_name": "chunk_id",       "field_schema": "keyword" },
+    { "field_name": "doc_id",         "field_schema": "keyword" },
+    { "field_name": "doc_type",       "field_schema": "keyword" },
+    { "field_name": "msg_id",         "field_schema": "keyword" },
+    { "field_name": "license",        "field_schema": "keyword" },
+    { "field_name": "redistribution", "field_schema": "keyword" },
+    { "field_name": "accessed_at",    "field_schema": "datetime" }
+  ],
+  "alias_actions": {
+    "actions": [
+      { "create_alias": { "collection_name": "fmc_kb_v1", "alias_name": "fmc-kb" } }
+    ]
+  },
+  "payload_example": {
+    "chunk_id": "PUB-PDF-CE#c3",
+    "doc_id": "PUB-PDF-CE",
+    "title": "GEM 수집 이벤트와 이벤트 보고",
+    "section": "S6F11 이벤트 보고",
+    "doc_type": "protocol_public",
+    "msg_id": ["S6F11"],
+    "source_url": "https://www.pdf.com/ja/secs-gem-series-gem-collection-events",
+    "accessed_at": "2026-11-27T00:00:00Z",
+    "license": "저작권 표기(© PDF Solutions, All rights reserved)",
+    "redistribution": "요약·링크만",
+    "url_verified": true,
+    "is_lecture_material": false,
+    "tags": ["이벤트", "GEM"],
+    "body": "S6F11은 설비가 수집 이벤트가 일어났음을 호스트에 알리는 메시지다 ..."
+  }
+}

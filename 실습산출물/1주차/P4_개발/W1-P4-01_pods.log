@@ -1,0 +1,23 @@
+NAME              READY   STATUS    RESTARTS   AGE    IP           NODE                  NOMINATED NODE   READINESS GATES
+elasticsearch-0   1/1     Running   0          8m2s   10.42.0.52   k3d-retail-server-0   <none>           <none>
+postgresql-0      1/1     Running   0          8m2s   10.42.0.54   k3d-retail-server-0   <none>           <none>
+qdrant-0          1/1     Running   0          8m2s   10.42.0.53   k3d-retail-server-0   <none>           <none>
+NAME                 READY   STATUS      RESTARTS   AGE     IP           NODE                  NOMINATED NODE   READINESS GATES
+pod/fmc-load-l57bb   0/1     Completed   0          6m23s   10.42.0.56   k3d-retail-server-0   <none>           <none>
+
+NAME                 STATUS     COMPLETIONS   DURATION   AGE     CONTAINERS   IMAGES                 SELECTOR
+job.batch/fmc-load   Complete   1/1           9s         6m23s   load         fmc/fmc-tracer:0.1.0   batch.kubernetes.io/controller-uid=fadb440c-7f6d-4e55-84d1-0c002db1bdf5
+NAME            TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+elasticsearch   ClusterIP   10.43.80.169    <none>        9200/TCP            8m3s
+postgresql      ClusterIP   10.43.168.4     <none>        5432/TCP            8m3s
+qdrant          ClusterIP   10.43.166.103   <none>        6333/TCP,6334/TCP   8m3s
+NAME                     TYPE     DATA   AGE
+secret/fmc-app-secrets   Opaque   2      8m5s
+secret/fmc-ro            Opaque   1      6m51s
+
+NAME                         DATA   AGE
+configmap/fmc-ai-endpoint    1      8m4s
+configmap/kube-root-ca.crt   1      8m5s
+NAME                TYPE     DATA   AGE
+fmc-ro              Opaque   1      6m51s
+fmc-store-secrets   Opaque   1      8m5s

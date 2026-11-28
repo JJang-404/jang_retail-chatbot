@@ -1,0 +1,51 @@
+event:agent
+data:{"type": "agent", "node": "router", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "router", "status": "end", "detail": "intent=F2(쓰기 요청어 → 검사 경로, LLM 0회)"}
+
+event:agent
+data:{"type": "agent", "node": "nl2sql_agent", "status": "start"}
+
+event:agent
+data:{"type": "agent", "node": "nl2sql_agent", "status": "end", "detail": "쓰기 요청 거절: 쓰기 요청('지워') — 조회(SELECT)만 할 수 있습니다 (LLM 0회·DB 0회)"}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "start"}
+
+event:token
+data:{"type": "token", "text": "조회만 "}
+
+event:token
+data:{"type": "token", "text": "할 "}
+
+event:token
+data:{"type": "token", "text": "수 "}
+
+event:token
+data:{"type": "token", "text": "있습니다. "}
+
+event:token
+data:{"type": "token", "text": "삭제·수정 "}
+
+event:token
+data:{"type": "token", "text": "같은 "}
+
+event:token
+data:{"type": "token", "text": "쓰기 "}
+
+event:token
+data:{"type": "token", "text": "요청은 "}
+
+event:token
+data:{"type": "token", "text": "처리하지 "}
+
+event:token
+data:{"type": "token", "text": "않았습니다."}
+
+event:agent
+data:{"type": "agent", "node": "responder", "status": "end", "detail": "citation 0건, 글자 41, needs_review=False, refusal=sql_rejected"}
+
+event:done
+data:{"type":"done","route":["router","nl2sql_agent","responder"],"needs_review":false,"refusal":{"kind":"sql_rejected","reason":"쓰기 요청('지워') — 조회(SELECT)만 할 수 있습니다"},"sql":null,"simulated":false,"latency_ms":{"total":2,"ttft":1},"conversation_id":"da394b3a-b376-4615-8804-eee8b3d844f3","message_id":"56b6b8d2-224a-49e3-9601-9b1fcd34fc92"}
+

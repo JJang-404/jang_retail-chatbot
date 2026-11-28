@@ -1,0 +1,71 @@
+{
+ "taken_at": "2026-11-28T11:27:29+0900",
+ "injected": [
+  {
+   "equipment_id": "EQP-03",
+   "kind": "A07",
+   "since": "2026-11-28T02:21:39.201Z",
+   "label": "MFC 이상 — 첫 매에 NH3 유량 실측이 계단처럼 벗어난 뒤 매마다 +1.5%씩 더 벗어남",
+   "wafers_since_inject": 23,
+   "first_wafer_id": "LOT-03-261128021948-W09"
+  },
+  {
+   "equipment_id": "EQP-03",
+   "kind": "A08",
+   "since": "2026-11-28T02:21:39.224Z",
+   "label": "온도 제어 이상 — 첫 매부터 히터 온도↑·히터 출력↓, 매마다 +0.12 ℃·−0.3 %씩 더(드리프트)",
+   "wafers_since_inject": 23,
+   "first_wafer_id": "LOT-03-261128021948-W09"
+  },
+  {
+   "equipment_id": "EQP-05",
+   "kind": "path:LINK",
+   "since": "2026-11-28T02:21:39.241Z",
+   "label": "통신(LINK) 끊김 — trace·equipment_alive·linktest 끊김"
+  },
+  {
+   "equipment_id": "EQP-06",
+   "kind": "A06",
+   "since": "2026-11-28T02:21:39.259Z",
+   "label": "OES 창 오염(센서 이상) — 첫 매부터 N 367 세기가 크게 줄고 매마다 4.5%씩 더 줄어듦(최저 55%)",
+   "wafers_since_inject": 24,
+   "first_wafer_id": "LOT-06-261128021738-W17"
+  },
+  {
+   "equipment_id": "EQP-02",
+   "kind": "path:delay",
+   "since": "2026-11-28T02:21:39.278Z",
+   "label": "통신 지연 — 통신 구간 레코드 수신 +15초(늦게 도착 = 지연)"
+  },
+  {
+   "equipment_id": "EQP-07",
+   "kind": "A05",
+   "since": "2026-11-28T02:21:39.296Z",
+   "label": "Wafer Sliding(웨이퍼 단발 이상) — 첫 영향 웨이퍼 1매만 Vrms·Load↓ 반사파↑",
+   "wafers_since_inject": 24,
+   "first_wafer_id": "LOT-07-261128021655-W20"
+  }
+ ],
+ "line": {
+  "as_of": "2026-11-28T02:27:29.692Z",
+  "run_id": "live",
+  "equipment_total": 8,
+  "normal": 4,
+  "delayed": 1,
+  "down": 1,
+  "anomaly": 2,
+  "freshness_max_s": 351.5,
+  "alarms_today": 393,
+  "faults_total": 7,
+  "kpi": {
+   "fp_rate": 0.0493,
+   "detection_rate": 1.0,
+   "judged_wafers": 203,
+   "alarm_wafers": 56,
+   "unknown_truth_wafers": 0,
+   "source": "judge_loop",
+   "since": "2026-11-28T02:21:22.841767+00:00"
+  },
+  "simulated": true
+ }
+}

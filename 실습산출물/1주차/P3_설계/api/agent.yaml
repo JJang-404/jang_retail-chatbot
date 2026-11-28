@@ -1,0 +1,282 @@
+openapi: 3.1.0
+info:
+  title: fmc-agent API
+  version: 0.1.0
+  summary: FMC 멀티에이전트(라우터·진단·NL2SQL·프로토콜 설명) 실행과 SSE 이벤트 스트림 (클러스터 내부 전용)
+  description: |
+    W1-P3-01(FMC판) 초안. 출처: 리테일 `실습산출물/1주차/P3_설계/api/agent.yaml`(0.1.0)을 복사해 FMC로 고침(J-6).
+    구성요소 FC-04~FC-07(정본 `산출물/sdd/01_planning/03_architecture/fmc_architecture.md` §2). chat-service(FC-03)만 호출한다.
+
+    응답은 `text/event-stream`이며 이벤트 이름은 agent · citation · token · done · error 다섯 가지다(FMC-F006-AC1).
+    SSE 줄 형식: `event: <이름>` + `data: <JSON 한 줄>` + 빈 줄. `data.type`은 event 이름과 같다.
+    순서 규칙: citation은 해당 답변의 첫 token보다 먼저 보낸다. 검수(critic) 전 초안 토큰은 보내지 않는다(W1-P3-04 §1).
+
+    리테일과 바뀐 점:
+    - `mode`는 `operator` 하나(ADR-202). 리테일 `options`(문구 옵션)는 삭제.
+    - AgentEvent.node 를 FMC 그래프 노드로 교체(W1-P3-04 §3).
+    - CitationEvent.source_type 을 path_status(구간 상태표, F1)·alert·query(SQL 결과, F2)·protocol·guide(F3)로 교체.
+    - DoneEvent 에 refusal(SQL 거절·근거 없음)·sql(실행한 SQL, FMC-F004-AC1)·clarify(되묻기 선택지 2개, FMC-F006-AC2)·
+      simulated(가상 데이터 표시, FMC-F007-AC3) 추가.
+    도구 결과·검색 청크는 비신뢰 데이터로 다룬다(FMC-F006-AC3). 거절은 오류가 아니라 정상 응답(done.refusal)이다.
+  license:
+    name: 교육 실습용(비공개)
+    identifier: LicenseRef-Training
+servers:
+  - url: http://fmc-agent.fmc-app.svc.cluster.local:8000
+    description: k3d 클러스터 내부(네임스페이스 fmc-app, ADR-004 제안)
+security: []
+tags:
+  - name: agent
+    description: 에이전트 그래프 실행
+  - name: ops
+    description: 상태 확인
+paths:
+  /v1/agent/stream:
+    post:
+      tags: [agent]
+      operationId: streamAgent
+      summary: 질문 하나에 대해 에이전트 그래프를 실행하고 이벤트를 스트리밍한다
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRequest'
+      responses:
+        '200':
+          description: SSE 스트림. 각 이벤트의 data는 StreamEvent 중 하나. 15초마다 keep-alive 주석 줄
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/StreamEvent'
+        '400':
+          description: 요청 형식 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 하위 서비스(ai-gateway·fmc-data·retrieval-service) 사용 불가 — 스트림 시작 전
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /healthz:
+    get:
+      tags: [ops]
+      operationId: agentHealth
+      summary: 준비 상태(readiness probe). FMC-F009-AC2 verify_dev 대상
+      responses:
+        '200':
+          description: 준비됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '404':
+          description: 경로 없음(잘못된 프로브 경로)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 준비 안 됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: api-gateway가 부여한 요청 ID. 없으면 서버가 만든다. ai-gateway 호출에도 같은 값을 싣는다
+      schema:
+        type: string
+  schemas:
+    AgentRequest:
+      type: object
+      required: [conversation_id, message, mode]
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          examples: ['EQP-03 데이터가 안 들어와요']
+        mode:
+          type: string
+          enum: [operator]
+          description: FMC는 작업자 모드 하나(ADR-202)
+        history:
+          type: array
+          maxItems: 20
+          description: 최근 대화(오래된 것부터)
+          items:
+            $ref: '#/components/schemas/HistoryTurn'
+    HistoryTurn:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+    StreamEvent:
+      description: SSE data 페이로드. event 이름과 type 값이 같다(FMC-F006-AC1 5종)
+      oneOf:
+        - $ref: '#/components/schemas/AgentEvent'
+        - $ref: '#/components/schemas/CitationEvent'
+        - $ref: '#/components/schemas/TokenEvent'
+        - $ref: '#/components/schemas/DoneEvent'
+        - $ref: '#/components/schemas/ErrorEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          agent: '#/components/schemas/AgentEvent'
+          citation: '#/components/schemas/CitationEvent'
+          token: '#/components/schemas/TokenEvent'
+          done: '#/components/schemas/DoneEvent'
+          error: '#/components/schemas/ErrorEvent'
+    AgentEvent:
+      type: object
+      required: [type, node, status]
+      properties:
+        type:
+          const: agent
+        node:
+          type: string
+          enum: [router, diag_agent, nl2sql_agent, faq_agent, critic, clarify, responder]
+          description: W1-P3-04 §3 노드 표
+        status:
+          type: string
+          enum: [start, end]
+        detail:
+          type: string
+          examples: ['의도=F1 equipment_id=EQP-03']
+    CitationEvent:
+      type: object
+      required: [type, id, source_type, title]
+      properties:
+        type:
+          const: citation
+        id:
+          type: string
+          description: F1 = 설비 ID#path, F2 = query#1, F3 = 청크 ID(문서ID#c번호)
+          examples: ['EQP-03#path', 'E5-S6F11#c2']
+        source_type:
+          type: string
+          enum: [path_status, alert, query, protocol, guide]
+          description: path_status·alert = fmc-data 도구 결과, query = 읽기 전용 SQL 결과, protocol·guide = 공개 문서 청크
+        title:
+          type: string
+        snippet:
+          type: string
+          description: 답을 뒷받침하는 내용(구간 상태 요약, 결과 행 요약, 인용 문장)
+        score:
+          type: [number, 'null']
+          description: 검색 점수(F3만). 도구 결과는 null
+        url:
+          type: string
+          format: uri
+          description: 공개 문서 출처 URL(F3, FMC-F005-AC3)
+    TokenEvent:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          const: token
+        text:
+          type: string
+    DoneEvent:
+      type: object
+      required: [type, route, simulated]
+      properties:
+        type:
+          const: done
+        route:
+          type: array
+          items:
+            type: string
+          examples: [[router, diag_agent, critic, responder]]
+        needs_review:
+          type: boolean
+          description: critic 되돌림 상한(2회) 후에도 문제가 남았는지
+        refusal:
+          $ref: '#/components/schemas/Refusal'
+        sql:
+          type: [string, 'null']
+          description: F2에서 실제로 실행한 SQL 1개(FMC-F004-AC1). 거절이면 null
+        clarify:
+          type: object
+          description: 되묻기(FMC-F006-AC2). 이때 route는 [router, clarify]
+          required: [options]
+          properties:
+            options:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: string
+        simulated:
+          type: boolean
+          description: 가상 데이터 기반 응답이면 true. 화면이 가상 데이터 표시를 붙인다(FMC-F007-AC3)
+        latency_ms:
+          type: object
+          properties:
+            ttft:
+              type: integer
+              description: 첫 token까지(FMC-F003-AC3 측정점)
+            total:
+              type: integer
+    Refusal:
+      type: [object, 'null']
+      required: [kind, reason]
+      properties:
+        kind:
+          type: string
+          enum: [sql_rejected, no_evidence]
+          description: sql_rejected = validate_sql 거절·DB 호출 0회(FMC-F004-AC2), no_evidence = 근거 게이트 거절·LLM 호출 0회(FMC-F005-AC2)
+        reason:
+          type: string
+          examples: ['SELECT 1문장이 아님(DELETE)']
+    ErrorEvent:
+      type: object
+      required: [type, code, message, request_id]
+      properties:
+        type:
+          const: error
+        code:
+          type: string
+          enum: [UPSTREAM_TIMEOUT, UPSTREAM_ERROR, BAD_REQUEST, INTERNAL]
+        message:
+          type: string
+        request_id:
+          type: string
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        checks:
+          type: object
+          additionalProperties:
+            type: string

@@ -1,0 +1,29 @@
+| 검사 | 기준 | 결과 | 값 |
+|---|---|---|---|
+| 파드 (fmc-store) | 전부 Running·Ready | PASS | 3/3 |
+| AI 게이트웨이 선택 | fmc-ai-endpoint 있음 | PASS | http://ai-gateway.ai.svc.cluster.local:4000 |
+| 파드 (ai, AI 게이트웨이) | 전부 Running·Ready | PASS | 1/1 |
+| LiteLLM /health/readiness | 200 | PASS | 200 |
+| LiteLLM /v1/models 별칭(fmc-app 키) | chat-small·chat-large·embed | PASS | chat-large,chat-small,embed |
+| LiteLLM 키 없는 요청 거부 | 401/403 | PASS | 401 |
+| embed 차원(bge-m3) | 1024 | PASS | 1024 |
+| chat-small 응답(Ollama 경유) | 비어 있지 않음 | PASS | S1F1 |
+| ES _cat/plugins | analysis-nori | PASS | analysis-nori |
+| ES 별칭 fmc-kb → 색인 | fmc-kb-v1 | PASS | fmc-kb-v1 |
+| ES nori 분석(ko_text) | '수집기는'→'수집' 포함 | PASS | 수집 이벤트 보고 받 |
+| ES std_lower(메시지 번호) | S6F11 → s6f11 한 토큰 | PASS | s6f11 |
+| Qdrant fmc_kb_v1 존재·별칭 fmc-kb | True · 1024 Cosine · 인덱스 7 | PASS | True · 1024 Cosine 7 |
+| PG 스키마 | bronze·silver·gold·ops·chat | PASS | bronze,chat,gold,ops,silver |
+| 적재 Job fmc-load | succeeded=1 | PASS | 1 |
+| select count(*) from bronze.trace | > 0 | PASS | 6056 |
+| collect_id 중복(재생 2회 뒤, FMC-F007-AC2) | 0 | PASS | 0 |
+| fmc_ro 로그인·SELECT bronze.heartbeat | 건수 > 0 | PASS | 356 |
+| fmc_ro DELETE (기본 트랜잭션) | 거부: 읽기 전용 | PASS | ERROR:  cannot execute DELETE in a read-only transaction command terminated with exit code 1  |
+| fmc_ro DELETE (READ WRITE 로 우회 시도) | 거부: 권한 없음 | PASS | ERROR:  permission denied for table trace |
+| fmc_ro chat 읽기 | 거부: 권한 없음 | PASS | ERROR:  permission denied for schema chat |
+| 리테일 http://localhost:8080/ | 200 | PASS | 200 |
+| 리테일 파드 (app) | 전부 Running·Ready | PASS | 6/6 |
+| 리테일 파드 (data) | 전부 Running·Ready | PASS | 4/4 |
+| 리테일 파드 (ai) | 전부 Running·Ready | PASS | 1/1 |
+
+종합: PASS

@@ -1,0 +1,212 @@
+{
+  "screen": "SCR-04",
+  "path": "/history",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "captured_at": "2026-11-27T14:52:37.493Z",
+  "note": "CSS px, 뷰포트 좌상단 기준. 같은 testid가 여러 개면 화면에 보이는 첫 번째 요소의 상자와 전체 개수(count)",
+  "boxes": {
+    "virtual-badge": {
+      "x": 296,
+      "y": 16,
+      "w": 150,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "nav-monitor": {
+      "x": 468,
+      "y": 0,
+      "w": 92,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-pathmap": {
+      "x": 561,
+      "y": 0,
+      "w": 97,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-data": {
+      "x": 657,
+      "y": 0,
+      "w": 110,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-chat": {
+      "x": 768,
+      "y": 0,
+      "w": 65,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-history": {
+      "x": 832,
+      "y": 0,
+      "w": 66,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "status-pill": {
+      "x": 982,
+      "y": 12,
+      "w": 85,
+      "h": 32,
+      "count": 1,
+      "visible": true
+    },
+    "clock": {
+      "x": 1194,
+      "y": 16,
+      "w": 151,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "api-mode": {
+      "x": 1359,
+      "y": 16,
+      "w": 65,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "demo-bar": {
+      "x": 0,
+      "y": 56,
+      "w": 1440,
+      "h": 49,
+      "count": 1,
+      "visible": true
+    },
+    "demo-equipment": {
+      "x": 98,
+      "y": 65,
+      "w": 92,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-kind": {
+      "x": 234,
+      "y": 65,
+      "w": 194,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-inject": {
+      "x": 438,
+      "y": 62,
+      "w": 58,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-clear": {
+      "x": 505,
+      "y": 62,
+      "w": 85,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-injected": {
+      "x": 601,
+      "y": 70,
+      "w": 141,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "history-filter": {
+      "x": 16,
+      "y": 113,
+      "w": 299,
+      "h": 34,
+      "count": 1,
+      "visible": true
+    },
+    "history-equipment": {
+      "x": 365,
+      "y": 115,
+      "w": 92,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "history-summary": {
+      "x": 946,
+      "y": 118,
+      "w": 478,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "history-table": {
+      "x": 30,
+      "y": 213,
+      "w": 1042,
+      "h": 110,
+      "count": 1,
+      "visible": true
+    },
+    "history-row": {
+      "x": 32,
+      "y": 248,
+      "w": 1041,
+      "h": 37,
+      "count": 2,
+      "visible": true
+    },
+    "history-transition": {
+      "x": 343,
+      "y": 248,
+      "w": 137,
+      "h": 37,
+      "count": 2,
+      "visible": true
+    },
+    "history-row@delayed": {
+      "x": 32,
+      "y": 285,
+      "w": 1041,
+      "h": 37,
+      "count": 1,
+      "visible": true
+    },
+    "history-detail": {
+      "x": 1094,
+      "y": 164,
+      "w": 330,
+      "h": 437,
+      "count": 1,
+      "visible": true
+    },
+    "history-timeline": {
+      "x": 1109,
+      "y": 492,
+      "w": 300,
+      "h": 45,
+      "count": 1,
+      "visible": true
+    },
+    "scr-id": {
+      "x": 1374,
+      "y": 877,
+      "w": 56,
+      "h": 20,
+      "count": 1,
+      "visible": true
+    }
+  }
+}

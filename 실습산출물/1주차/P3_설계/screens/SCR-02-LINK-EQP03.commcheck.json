@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-02-LINK-EQP03",
+  "path": "/path-map",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 5,
+  "by_state": {
+    "comm": 4,
+    "delayed": 1
+  },
+  "checked": 33,
+  "bad": []
+}

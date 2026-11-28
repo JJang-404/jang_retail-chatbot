@@ -1,0 +1,18 @@
+{
+  "screen": "SCR-03",
+  "path": "/chat",
+  "rule": "글자 13px 이상, 대비 4.5:1 이상(비활성 컨트롤은 WCAG 1.4.3 예외로 따로 셈)",
+  "text_nodes": 123,
+  "placeholders": [
+    {
+      "testid": "chat-input",
+      "ratio": 4.82,
+      "size": 16
+    }
+  ],
+  "min_font_px": 13,
+  "min_contrast": 4.82,
+  "under_13px": [],
+  "under_4_5": [],
+  "disabled_under_4_5_exempt": 0
+}

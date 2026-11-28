@@ -1,0 +1,33 @@
+# fmc-data — FC-09 수집 경로 상태·값 판정·알람 조회 API (W1-P4-02 C, ADR-202 Python FastAPI · ADR-203 판정은 코드)
+# 신규 서비스. 의존성 버전은 리테일 retrieval-service(fastapi·uvicorn·httpx·pydantic)·fmc-tracer(psycopg·pytest)·
+# fmc-simulator(pyyaml)와 같은 값으로 고정한다(R-1). 전이 의존성은 uv.lock이 고정한다.
+[project]
+name = "fmc-data"
+version = "0.1.0"
+description = "W1-P4-02 fmc-data — 구간 heartbeat 판정·원인 구간 진단·값 판정(5σ·4σ·EWMA·코사인 분류)·상태 전이 알람"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi==0.162.7",
+    "uvicorn==0.54.0",
+    "pydantic==2.14.3",
+    "psycopg[binary]==3.3.9",
+    "sqlglot==30.31.0",  # W1-P3-06 SQL 창 검사기 — fmc-agent와 같은 버전(R-1)
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "httpx==0.28.1",
+    "pyyaml==6.0.4",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "pg: PostgreSQL(FMC_DATA_TEST_DSN)이 필요한 장애 주입 적중 테스트 — 없으면 건너뜀",
+]

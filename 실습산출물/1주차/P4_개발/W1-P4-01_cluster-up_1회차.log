@@ -1,0 +1,35 @@
+[17:23:04] 클러스터 retail 이미 있음 — 재사용
+[17:23:17] fmc/elasticsearch-nori:9.5.6 적재(715d50e4a85c)
+[17:23:44] fmc/fmc-simulator:0.1.0 적재(329dc48b7851)
+[17:23:48] fmc/fmc-tracer:0.1.0 적재(6e67214cf8c8)
+[17:23:52] postgres:18.7 노드에 있음
+[17:23:52] qdrant/qdrant:v1.20.1 노드에 있음
+  namespace/fmc-app created
+  namespace/fmc-store created
+[17:23:52] Secret fmc-store/fmc-store-secrets 적용 (키: POSTGRES_PASSWORD )
+[17:23:52] Secret fmc-app/fmc-app-secrets 적용 (키: POSTGRES_PASSWORD LITELLM_MASTER_KEY )
+[17:23:53] AI 게이트웨이: 리테일 ai/ai-gateway 공유(ADR-004) — 별칭 3개 확인
+[17:23:53] ConfigMap fmc-app/fmc-ai-endpoint: AI_GATEWAY_URL=http://ai-gateway.ai.svc.cluster.local:4000
+[17:23:53] kubectl apply -k platform/k8s/base
+  namespace/fmc-app unchanged
+  namespace/fmc-store unchanged
+  service/elasticsearch created
+  service/postgresql created
+  service/qdrant created
+  statefulset.apps/elasticsearch created
+  statefulset.apps/postgresql created
+  statefulset.apps/qdrant created
+[17:23:54] Ready 대기
+  Waiting for statefulset spec update to be observed...
+  Waiting for 1 pods to be ready...
+  Waiting for 1 pods to be ready...
+  partitioned roll out complete: 1 new pods have been updated...
+  Waiting for 1 pods to be ready...
+  partitioned roll out complete: 1 new pods have been updated...
+  partitioned roll out complete: 1 new pods have been updated...
+[17:24:29] 완료 — 다음: bash app/scripts/apply-schemas.sh
+NAME              READY   STATUS    RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+elasticsearch-0   1/1     Running   0          35s   10.42.0.52   k3d-retail-server-0   <none>           <none>
+postgresql-0      1/1     Running   0          35s   10.42.0.54   k3d-retail-server-0   <none>           <none>
+qdrant-0          1/1     Running   0          35s   10.42.0.53   k3d-retail-server-0   <none>           <none>
+app/scripts/cluster-up.sh: line 39: 40157 Terminated: 15          kubectl port-forward -n "$1" "svc/$2" "$3:$4" > /dev/null 2>&1

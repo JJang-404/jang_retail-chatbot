@@ -1,0 +1,50 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local agent/editor state
+.omc/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.ipynb_checkpoints/
+
+# Java, Node, and generated build output
+**/node_modules/
+**/.gradle/
+**/build/
+**/target/
+**/dist/
+**/coverage/
+**/test-results/
+**/playwright-report/
+
+# Reproducible or non-redistributable data
+실습산출물/2주차/app/data/local/
+실습산출물/2주차/app/data/raw/equipment/
+실습산출물/2주차/app/data/raw/test_defects/*.jsonl
+실습산출물/2주차/app/data/raw/news/*.jsonl
+실습산출물/2주차/app/data/raw_generate_run.log
+
+# Course/reference material that is not part of this public project
+강의자료/
+분석/
+실습자료/
+install/
+*.zip

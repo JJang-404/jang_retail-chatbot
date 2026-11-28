@@ -1,0 +1,98 @@
+{
+  "_comment": "W2-P3-02 · Elasticsearch 색인 fmc-kb-v2 생성 본문(PUT /fmc-kb-v2). 적용 전 _comment·_alias_swap 키는 제거한다(적용 스크립트가 처리). 별칭은 색인 생성 때 붙이지 않는다 — verify_index 통과 뒤 _alias_swap 본문으로 POST /_aliases 한 번에 교체한다(W2-P3-01 swap_alias). 청크 단위 색인, _id = doc_id#chunk_id. 메시지 번호(S6F11)는 nori가 s/6/f/11 로 쪼갤 수 있어(확인 필요: _analyze로 실측) 세 겹으로 살린다: msg_ids 키워드 필드(적재 때 정규식으로 추출), body.std(표준 분석기, 영문·숫자 붙은 토큰 유지), title_path 접두. 중첩 source 는 객체. analysis-nori 플러그인 필요(1주차 es Dockerfile 재사용).",
+  "_alias_swap": {
+    "actions": [
+      { "remove": { "index": "fmc-kb-v1", "alias": "fmc-kb" } },
+      { "add": { "index": "fmc-kb-v2", "alias": "fmc-kb" } }
+    ],
+    "_note": "직전 색인이 없으면(첫 적재) remove 항목을 뺀다. 되돌리기는 add/remove 의 색인 이름을 바꿔 같은 요청을 보낸다."
+  },
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "tokenizer": {
+        "ko_nori": {
+          "type": "nori_tokenizer",
+          "decompound_mode": "mixed",
+          "discard_punctuation": true,
+          "user_dictionary_rules": [
+            "링크테스트",
+            "하트비트",
+            "스풀링",
+            "수집기"
+          ]
+        }
+      },
+      "filter": {
+        "ko_pos_stop": {
+          "type": "nori_part_of_speech"
+        }
+      },
+      "analyzer": {
+        "ko_text": {
+          "type": "custom",
+          "tokenizer": "ko_nori",
+          "filter": ["ko_pos_stop", "nori_readingform", "lowercase"]
+        },
+        "std_lower": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase"]
+        }
+      },
+      "normalizer": {
+        "upper_norm": {
+          "type": "custom",
+          "filter": ["uppercase"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "chunk_id": { "type": "keyword" },
+      "doc_id": { "type": "keyword" },
+      "doc_type": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "analyzer": "ko_text",
+        "fields": {
+          "raw": { "type": "keyword", "ignore_above": 256 }
+        }
+      },
+      "title_path": {
+        "type": "text",
+        "analyzer": "ko_text",
+        "fields": {
+          "std": { "type": "text", "analyzer": "std_lower" },
+          "raw": { "type": "keyword", "ignore_above": 512 }
+        }
+      },
+      "body": {
+        "type": "text",
+        "analyzer": "ko_text",
+        "fields": {
+          "std": { "type": "text", "analyzer": "std_lower" }
+        }
+      },
+      "msg_ids": { "type": "keyword", "normalizer": "upper_norm" },
+      "source": {
+        "properties": {
+          "url": { "type": "keyword", "ignore_above": 2048 },
+          "accessed_on": { "type": "date", "format": "yyyy-MM-dd" }
+        }
+      },
+      "license_mark": { "type": "keyword" },
+      "redistribution": { "type": "keyword" },
+      "fmc_tier": { "type": "keyword" },
+      "content_hash": { "type": "keyword" },
+      "page": { "type": "integer" },
+      "text_layer": { "type": "keyword" },
+      "project_key": { "type": "keyword" },
+      "chunk_strategy": { "type": "keyword" },
+      "index_version": { "type": "keyword" }
+    }
+  }
+}

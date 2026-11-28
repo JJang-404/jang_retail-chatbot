@@ -1,0 +1,51 @@
+# =====================================================================
+# FMC W1-P4-01 · AI Gateway(LiteLLM) 설정 — 복사본(J-6)
+# 출처: 리테일 실습산출물/2주차/app/platform/litellm/config.yaml (2026-11-27 클러스터 ai/ai-gateway-config 와 글자까지 같음을 diff 로 확인)
+#   1주차 리테일 파일(qwen2.5:3b)이 아니라 2주차 파일을 가져온 이유: 지금 호스트 Ollama 에 qwen2.5:3b 가 없고,
+#   FMC README §2 모델 기준이 exaone3.5:7.8b 이다.
+# 쓰임: ADR-004 대로 FMC 는 리테일 ai/ai-gateway 를 공유한다. 이 파일은 공유 게이트웨이가 별칭 3개·embed 1024차원을
+#   주지 못할 때만 cluster-up.sh 가 FMC 전용 게이트웨이(fmc-ai 네임스페이스, app/platform/k8s/fallback/ai-gateway)에 쓴다.
+#   그래서 공유 게이트웨이 설정과 같게 유지한다 — 리테일 설정이 바뀌면 이 파일도 diff 로 맞춘다.
+# =====================================================================
+# W1-P4-01 · AI Gateway(LiteLLM 프록시) 설정 — 라이트 프로필
+# W2-P1-01 모델 교체(2026-11-27): chat-small·chat-large = exaone3.5:7.8b (qwen2.5:3b 는 호스트에서 삭제됨)
+#   근거·되돌리는 법: P1_기획/W2-P1-01_모델교체결정_qwen에서_exaone.md
+# 서비스 코드는 별칭(chat-small·chat-large·embed)만 안다. 실제 모델 교체는 이 파일 한 곳에서 한다(ADR-001).
+# 설정 키 확인(R-4, 2026-11-14):
+#   model_list / litellm_params / general_settings.master_key / litellm_settings.fallbacks·num_retries·request_timeout·drop_params
+#     — https://docs.litellm.ai/docs/proxy/configs
+#   Ollama 채팅은 ollama_chat/ 접두 권장 — https://docs.litellm.ai/docs/providers/ollama
+# 확인 필요: 임베딩의 ollama/ 접두(공식 Ollama 페이지에 프록시 임베딩 예시 없음) → verify-infra.sh 의 1024차원 호출로 실측 확인
+# 비밀: OLLAMA_BASE_URL·LITELLM_MASTER_KEY 는 K8s Secret → 환경 변수로만 들어온다(R-3).
+# ConfigMap 생성: app/scripts/cluster-up.sh 가 이 파일로 ai-gateway-config 를 만든다.
+
+model_list:
+  # 라우팅·critic·제목 요약 (짧은 JSON 출력)
+  - model_name: chat-small
+    litellm_params:
+      model: ollama_chat/exaone3.5:7.8b
+      api_base: os.environ/OLLAMA_BASE_URL
+      # 20 → 60초: 7.8b 는 3b 보다 느리다. 모델 적재만 8.2초, 준비 호출 11.3초(실측 P1_기획/model-compare/2611271148/run.log)
+      timeout: 60
+  # 답변·문구 생성 — chat-small 과 같은 exaone3.5:7.8b(이 장비에서 모델 2개를 동시에 올리지 않기 위해 하나로 둔다)
+  - model_name: chat-large
+    litellm_params:
+      model: ollama_chat/exaone3.5:7.8b
+      api_base: os.environ/OLLAMA_BASE_URL
+      # 60 → 120초: 문서 생성 건당 평균 39.1초·p95 61.8초·최대 95.1초(실측 2611271148, 23건 33회 호출)
+      timeout: 120
+  # 임베딩 — bge-m3, 1024차원
+  - model_name: embed
+    litellm_params:
+      model: ollama/bge-m3
+      api_base: os.environ/OLLAMA_BASE_URL
+      timeout: 30
+
+litellm_settings:
+  num_retries: 1            # 연결 실패 같은 일시 오류만 1회 재시도
+  request_timeout: 120     # chat-large timeout 과 맞춤(W2-P1-01 모델 교체)
+  drop_params: true         # Ollama가 모르는 OpenAI 파라미터는 버린다
+  fallbacks: [{"chat-large": ["chat-small"]}]   # chat-large 실패 시 chat-small 로 한 번 더(지금은 같은 모델이라 일시 오류에만 의미)
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

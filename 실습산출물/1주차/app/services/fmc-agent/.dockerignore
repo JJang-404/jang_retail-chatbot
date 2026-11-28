@@ -1,0 +1,14 @@
+# 이미지에는 pyproject.toml · uv.lock · .python-version · app/ 만 필요하다
+.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+app/tests/
+scripts/
+.env
+.env.*
+*.log
+README.md
+Dockerfile
+.dockerignore
+.git

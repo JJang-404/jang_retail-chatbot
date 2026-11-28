@@ -1,0 +1,15 @@
+{
+ "as_of": "2026-11-28",
+ "daily_cap": 50,
+ "건수": 45,
+ "소스별": {
+  "crossref": 20,
+  "semiconductor-today": 15,
+  "semiengineering": 10
+ },
+ "실패 소스": {},
+ "제외(robots 미허용)": [
+  "arxiv.org(/api Disallow)",
+  "export.arxiv.org(전체 Disallow)"
+ ]
+}

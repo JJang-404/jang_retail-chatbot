@@ -1,0 +1,7 @@
+trace 6056행 · heartbeat 356행 · event 88행 · 이상 8건 → /work/sim/manifest.json
+계약 v0.2 검사 통과: 6501건, collect_id 중복 0 (레코드 버전: v0.2 6500건)
+재생 1회: 입력 6412건 · 새로 적재 6412건 · 중복 무시 0건
+재생 2회: 입력 6412건 · 새로 적재 0건 · 중복 무시 6412건
+{"run_id": "fmc-load", "passes": [{"pass": 1, "records": 6412, "inserted": 6412, "duplicates_ignored": 0}, {"pass": 2, "records": 6412, "inserted": 0, "duplicates_ignored": 6412}], "bronze_rows": {"trace": 6056, "heartbeat": 356}, "duplicate_collect_id": {"trace": 0, "heartbeat": 0}, "result": "PASS"}
+NAME       STATUS     COMPLETIONS   DURATION   AGE
+fmc-load   Complete   1/1           11s        16s

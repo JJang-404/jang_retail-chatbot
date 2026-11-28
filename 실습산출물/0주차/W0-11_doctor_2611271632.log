@@ -1,0 +1,51 @@
+== W0-11 doctor (FMC) | 2026-11-27 16:32:44 | 모드: full ==
+  도구 12종 (W0-02) ←리테일 WARN OK=9 MISSING=0 OUTDATED=3 (외부관리 3) — 업그레이드 대상: gh uv java
+  Claude Code CLI (W0-03) ←리테일 PASS PASS (세 셸 모두 네이티브 claude, 버전 2.1.332 (Claude Code))
+  Docker 자원 (W0-04) ←리테일 PASS CPU 6 / 메모리 9.70 GiB / 스왑 4.0 GiB
+  OLLAMA_BASE_URL (W0-06) ←리테일 PASS 설정됨 (http://host.docker.internal:11434)
+  .env 키 완비 (W0-09) ←리테일 PASS 키 15개 일치, 로컬 비밀 3개 설정됨, git 무시됨 (빈 선택 키 11개 — 클라우드 키)
+  gh 로그인 (W0-07) ←리테일 PASS account JJang-404, repo·workflow 범위
+  잠금 이미지 (W0-10) ←리테일 PASS 총 14개, 실패/없음 0개
+  8080 = retail LB (W0-05)       PASS HTTP 200 — 1주차 k3d retail 클러스터가 사용 중(재사용)
+  Ollama 모델 FMC (W0-06)      PASS exaone3.5:7.8b · bge-m3 있음
+  생성 호출 exaone3.5:7.8b   PASS 3.8초(첫 호출은 모델 적재 포함) — "설비 데이터 끊김은 설비에서 발생하는 데이터 전송 과정…"
+  임베딩 차원 bge-m3        PASS 1024차원(인덱스 설계 1024와 일치)
+  Python 3.12 (uv)               PASS uv 0.13.8 · Python 3.12.16
+  Node ≥ 20 (시제품 E)      PASS v26.13.1
+  .NET SDK 7 (C# 학습판)      PASS 6.0.425 7.0.317 
+  트레이서 PG (fmc-tracer-pg) PASS Up 2 days · pg_isready OK · 127.0.0.1:55432
+  k3d retail 노드              PASS Ready 2/2 (k3d-retail)
+  디스크 여유 ≥ 30 GiB    PASS 221 GiB
+  시뮬레이터 계약 게이트 PASS 계약 v0.2 검사 통과: 6501건, collect_id 중복 0 (레코드 버전: v0.2 
+  FMC 환경 변수 키 (W0-09)  PASS 키 1개 — 설정 0 · 비어 있음 1(비면 코드 기본값 사용)
+  테스트 fmc-simulator        PASS 48 passed in 7.04s
+  테스트 fmc-tracer           PASS 13 passed in 8.34s
+  C# 학습판 대조            PASS 모두 통과
+
+| 항목 | 결과 | 근거 | 조치 |
+|---|---|---|---|
+| 도구 12종 (W0-02) ←리테일 | **WARN** | OK=9 MISSING=0 OUTDATED=3 (외부관리 3) — 업그레이드 대상: gh uv java | bash scripts/setup-tools.sh (선택) |
+| Claude Code CLI (W0-03) ←리테일 | **PASS** | PASS (세 셸 모두 네이티브 claude, 버전 2.1.332 (Claude Code)) | - |
+| Docker 자원 (W0-04) ←리테일 | **PASS** | CPU 6 / 메모리 9.70 GiB / 스왑 4.0 GiB | - |
+| OLLAMA_BASE_URL (W0-06) ←리테일 | **PASS** | 설정됨 (http://host.docker.internal:11434) | - |
+| .env 키 완비 (W0-09) ←리테일 | **PASS** | 키 15개 일치, 로컬 비밀 3개 설정됨, git 무시됨 (빈 선택 키 11개 — 클라우드 키) | - |
+| gh 로그인 (W0-07) ←리테일 | **PASS** | account JJang-404, repo·workflow 범위 | - |
+| 잠금 이미지 (W0-10) ←리테일 | **PASS** | 총 14개, 실패/없음 0개 | - |
+| 8080 = retail LB (W0-05) | **PASS** | HTTP 200 — 1주차 k3d retail 클러스터가 사용 중(재사용) | - |
+| Ollama 모델 FMC (W0-06) | **PASS** | exaone3.5:7.8b · bge-m3 있음 | - |
+| 생성 호출 exaone3.5:7.8b | **PASS** | 3.8초(첫 호출은 모델 적재 포함) — "설비 데이터 끊김은 설비에서 발생하는 데이터 전송 과정…" | - |
+| 임베딩 차원 bge-m3 | **PASS** | 1024차원(인덱스 설계 1024와 일치) | - |
+| Python 3.12 (uv) | **PASS** | uv 0.13.8 · Python 3.12.16 | - |
+| Node ≥ 20 (시제품 E) | **PASS** | v26.13.1 | - |
+| .NET SDK 7 (C# 학습판) | **PASS** | 6.0.425 7.0.317  | - |
+| 트레이서 PG (fmc-tracer-pg) | **PASS** | Up 2 days · pg_isready OK · 127.0.0.1:55432 | - |
+| k3d retail 노드 | **PASS** | Ready 2/2 (k3d-retail) | - |
+| 디스크 여유 ≥ 30 GiB | **PASS** | 221 GiB | - |
+| 시뮬레이터 계약 게이트 | **PASS** | 계약 v0.2 검사 통과: 6501건, collect_id 중복 0 (레코드 버전: v0.2  | - |
+| FMC 환경 변수 키 (W0-09) | **PASS** | 키 1개 — 설정 0 · 비어 있음 1(비면 코드 기본값 사용) | - |
+| 테스트 fmc-simulator | **PASS** | 48 passed in 7.04s | - |
+| 테스트 fmc-tracer | **PASS** | 13 passed in 8.34s | - |
+| C# 학습판 대조 | **PASS** | 모두 통과 | - |
+
+합계: PASS 21 / WARN 1 / FAIL 0
+판정: FMC 1주차 시작 가능

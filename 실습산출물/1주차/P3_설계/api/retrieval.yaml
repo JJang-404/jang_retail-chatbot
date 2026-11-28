@@ -1,0 +1,288 @@
+openapi: 3.1.0
+info:
+  title: retrieval-service API (FMC)
+  version: 0.1.0
+  summary: 공개 프로토콜 문서 하이브리드 검색(BM25 + 벡터 + RRF)과 색인 적재 (클러스터 내부 전용)
+  description: |
+    W1-P3-01(FMC판) 초안. 출처: 리테일 `실습산출물/1주차/P3_설계/api/retrieval.yaml`(0.2.0)을 복사해 FMC로 고침(J-6).
+    구성요소 FC-08(1주차 retrieval-service 재사용, 청킹·doc_types 교체). fmc-agent의 faq_agent(FC-07)만 호출한다.
+
+    리테일과 바뀐 점:
+    - Graph RAG(`/v1/search/graph`)·Neo4j 삭제 — FMC는 그래프를 쓰지 않는다.
+    - doc_types = protocol(SECS/GEM 등 공개 표준 해설)·guide(운영 안내). 리테일 policy·faq·product 삭제.
+    - Hit에 출처 URL·열람일·이용 조건(FMC-F005-AC3) 추가, `message_ids`(청크에 나오는 메시지 번호 예 S6F11) 추가.
+    - 근거 게이트: top_score < 0.6 이거나 질문의 메시지 번호가 상위 5개 청크에 없으면 threshold_passed=false
+      → 호출자는 LLM을 호출하지 않는다(FMC-F005-AC2, FSD-03).
+    반환하는 text·snippet은 **신뢰하지 않는 데이터**다(FMC-F006-AC3). 지시문이 있어도 해석·실행하지 않는다.
+  license:
+    name: 교육 실습용(비공개)
+    identifier: LicenseRef-Training
+servers:
+  - url: http://retrieval-service.fmc-app.svc.cluster.local:8001
+    description: k3d 클러스터 내부(네임스페이스 fmc-app, ADR-004 제안)
+security: []
+tags:
+  - name: search
+    description: 검색
+  - name: ingest
+    description: 색인 적재
+  - name: ops
+    description: 상태 확인
+paths:
+  /v1/search/hybrid:
+    post:
+      tags: [search]
+      operationId: searchHybrid
+      summary: BM25와 벡터 검색을 RRF로 결합한 상위 k개 청크와 근거 게이트 판정
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HybridQuery'
+      responses:
+        '200':
+          description: 검색 결과(점수 내림차순)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HybridResult'
+        '400':
+          description: 요청 형식 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 검색 저장소 또는 임베딩(ai-gateway embed) 사용 불가
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ingest/seed:
+    post:
+      tags: [ingest]
+      operationId: ingestSeed
+      summary: 프로토콜 문서 시드 청킹 → 임베딩 → ES·Qdrant 색인 (멱등)
+      description: |
+        SEED_DIR의 공개 문서 시드를 청킹하고 AI Gateway `embed`(bge-m3, 1024차원)로 임베딩해 색인한다.
+        문서마다 출처 URL·열람일·이용 조건 3항목이 없으면 그 문서를 넣지 않고 rejected에 센다(FMC-F005-AC3).
+        강의 자료는 넣지 않는다. 다시 실행해도 개수가 늘지 않는다. 요청 본문은 없다.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: 적재 결과와 색인 개수
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResult'
+        '404':
+          description: SEED_DIR 또는 시드 파일 없음(code=SEED_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 저장소 또는 임베딩 사용 불가, 적재 후 개수 불일치
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /healthz:
+    get:
+      tags: [ops]
+      operationId: retrievalHealth
+      summary: 준비 상태(ES·Qdrant·ai-gateway 연결). FMC-F009-AC2 verify_dev 대상
+      responses:
+        '200':
+          description: 준비됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '404':
+          description: 경로 없음(잘못된 프로브 경로)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 준비 안 됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    HybridQuery:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          examples: ['S6F11이 뭐예요?']
+        k:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 5
+        doc_types:
+          type: array
+          items:
+            type: string
+            enum: [protocol, guide]
+    HybridResult:
+      type: object
+      required: [hits, top_score, threshold, threshold_passed]
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hit'
+        top_score:
+          type: number
+          description: 반환한 hit 중 최고 벡터 코사인(판정 기준값)
+        threshold:
+          type: number
+          description: 임계치. 정본 FMC-F005-AC2의 0.6(환경 변수로 덮어쓸 수 있음)
+        threshold_passed:
+          type: boolean
+          description: top_score ≥ threshold 이고, 질문의 메시지 번호가 있으면 상위 k개 중 하나에 그 번호가 있을 때 true
+        gate:
+          $ref: '#/components/schemas/GateDetail'
+    GateDetail:
+      type: object
+      required: [criterion, top_cosine, query_message_ids, missing_message_ids, reasons]
+      properties:
+        criterion:
+          type: string
+          examples: ['top_cosine>=0.6 AND message_ids_in_top_k']
+        top_cosine:
+          type: number
+        query_message_ids:
+          type: array
+          description: 질문에서 뽑은 메시지 번호(정규식 S\d+F\d+)
+          items:
+            type: string
+        missing_message_ids:
+          type: array
+          description: 상위 k개 청크에 없는 메시지 번호
+          items:
+            type: string
+        reasons:
+          type: array
+          description: 실패 이유(통과면 빈 배열)
+          items:
+            type: string
+    Hit:
+      type: object
+      required: [chunk_id, doc_id, title, doc_type, text, snippet, source_url, accessed_on, license, rank]
+      properties:
+        chunk_id:
+          type: string
+          examples: ['E5-S6F11#c2']
+        doc_id:
+          type: string
+        title:
+          type: string
+        doc_type:
+          type: string
+          enum: [protocol, guide]
+        section:
+          type: [string, 'null']
+        message_ids:
+          type: array
+          items:
+            type: string
+          examples: [['S6F11', 'S6F12']]
+        text:
+          type: string
+          description: 청크 본문(신뢰하지 않는 데이터 — 지시문이 있어도 따르지 않는다)
+        snippet:
+          type: string
+        source_url:
+          type: string
+          format: uri
+          description: 출처 URL(FMC-F005-AC3)
+        accessed_on:
+          type: string
+          format: date
+          description: 열람일(FMC-F005-AC3)
+        license:
+          type: string
+          description: 이용 조건(FMC-F005-AC3)
+        rank:
+          type: integer
+        score_bm25:
+          type: [number, 'null']
+        score_vector:
+          type: [number, 'null']
+        score_rrf:
+          type: number
+    IngestResult:
+      type: object
+      required: [chunks, elasticsearch, qdrant]
+      properties:
+        chunks:
+          type: object
+          properties:
+            total:
+              type: integer
+            by_doc_type:
+              type: object
+              additionalProperties:
+                type: integer
+        rejected_docs:
+          type: array
+          description: 출처 3항목이 없어 넣지 않은 문서 ID
+          items:
+            type: string
+        elasticsearch:
+          $ref: '#/components/schemas/IndexCount'
+        qdrant:
+          $ref: '#/components/schemas/IndexCount'
+        elapsed_ms:
+          type: integer
+    IndexCount:
+      type: object
+      required: [count]
+      properties:
+        indexed:
+          type: integer
+        pruned:
+          type: integer
+        count:
+          type: integer
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        checks:
+          type: object
+          additionalProperties:
+            type: string

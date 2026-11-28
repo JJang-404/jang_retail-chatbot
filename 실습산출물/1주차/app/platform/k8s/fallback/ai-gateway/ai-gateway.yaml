@@ -1,0 +1,66 @@
+# FMC W1-P4-01 · (대비용) FMC 전용 AI Gateway — 평소에는 적용하지 않는다
+# ADR-004: FMC 는 리테일 ai/ai-gateway 를 공유한다. cluster-up.sh 가 공유 게이트웨이의 /v1/models(별칭 3개)를 확인하고,
+#   없을 때만 이 폴더를 적용한다(FMC_AI_GATEWAY=fmc 로 강제 가능). 그때 FMC 서비스 주소는 ai-gateway.fmc-ai.svc.cluster.local:4000.
+# 출처(J-6): 리테일 실습산출물/1주차/app/platform/k8s/base/ai-gateway.yaml 복사 후 수정
+#   네임스페이스 ai → fmc-ai, Secret ai-secrets → fmc-ai-secrets. 설정은 app/platform/litellm/config.yaml(ConfigMap ai-gateway-config).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fmc-ai
+  labels: {app.kubernetes.io/part-of: fmc}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-gateway
+  namespace: fmc-ai
+  labels: {app: ai-gateway}
+spec:
+  selector: {app: ai-gateway}
+  ports:
+    - {name: http, port: 4000, targetPort: 4000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-gateway
+  namespace: fmc-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ai-gateway}
+  template:
+    metadata:
+      labels: {app: ai-gateway}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: litellm
+          image: ghcr.io/berriai/litellm:v1.109.1
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/app/config/config.yaml", "--port", "4000"]
+          env:
+            - name: LITELLM_MASTER_KEY
+              valueFrom: {secretKeyRef: {name: fmc-ai-secrets, key: LITELLM_MASTER_KEY}}
+            - name: OLLAMA_BASE_URL
+              valueFrom: {secretKeyRef: {name: fmc-ai-secrets, key: OLLAMA_BASE_URL}}
+          ports:
+            - {containerPort: 4000, name: http}
+          readinessProbe:
+            httpGet: {path: /health/readiness, port: 4000}   # 리테일 verify-infra 실측 200(W1-P4-01 리테일)
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/liveliness, port: 4000}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: config, mountPath: /app/config, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: ai-gateway-config}

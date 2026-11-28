@@ -1,0 +1,596 @@
+{
+  "screen": "SCR-01-A06-EQP05",
+  "path": "/monitor",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "captured_at": "2026-11-27T14:52:28.258Z",
+  "note": "CSS px, 뷰포트 좌상단 기준. 같은 testid가 여러 개면 화면에 보이는 첫 번째 요소의 상자와 전체 개수(count)",
+  "boxes": {
+    "virtual-badge": {
+      "x": 296,
+      "y": 16,
+      "w": 150,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "nav-monitor": {
+      "x": 468,
+      "y": 0,
+      "w": 92,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-pathmap": {
+      "x": 561,
+      "y": 0,
+      "w": 97,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-data": {
+      "x": 657,
+      "y": 0,
+      "w": 110,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-chat": {
+      "x": 768,
+      "y": 0,
+      "w": 65,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-history": {
+      "x": 832,
+      "y": 0,
+      "w": 66,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "status-pill": {
+      "x": 982,
+      "y": 12,
+      "w": 118,
+      "h": 32,
+      "count": 1,
+      "visible": true
+    },
+    "clock": {
+      "x": 1194,
+      "y": 16,
+      "w": 151,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "api-mode": {
+      "x": 1359,
+      "y": 16,
+      "w": 65,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "demo-bar": {
+      "x": 0,
+      "y": 56,
+      "w": 1440,
+      "h": 49,
+      "count": 1,
+      "visible": true
+    },
+    "demo-equipment": {
+      "x": 98,
+      "y": 65,
+      "w": 92,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-kind": {
+      "x": 234,
+      "y": 65,
+      "w": 194,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-inject": {
+      "x": 438,
+      "y": 62,
+      "w": 58,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-clear": {
+      "x": 505,
+      "y": 62,
+      "w": 85,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-injected": {
+      "x": 601,
+      "y": 70,
+      "w": 300,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "line-summary": {
+      "x": 0,
+      "y": 105,
+      "w": 1440,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "line-normal": {
+      "x": 16,
+      "y": 105,
+      "w": 50,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-anomaly": {
+      "x": 84,
+      "y": 105,
+      "w": 71,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-freshness": {
+      "x": 173,
+      "y": 105,
+      "w": 99,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-alarms": {
+      "x": 291,
+      "y": 105,
+      "w": 71,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-fp": {
+      "x": 380,
+      "y": 105,
+      "w": 82,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-detect": {
+      "x": 480,
+      "y": 105,
+      "w": 63,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "line-judged": {
+      "x": 561,
+      "y": 105,
+      "w": 83,
+      "h": 54,
+      "count": 1,
+      "visible": true
+    },
+    "alarm-banner": {
+      "x": 16,
+      "y": 168,
+      "w": 1408,
+      "h": 100,
+      "count": 1,
+      "visible": true
+    },
+    "banner-equipment": {
+      "x": 36,
+      "y": 211,
+      "w": 147,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-class": {
+      "x": 203,
+      "y": 211,
+      "w": 149,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-sensor": {
+      "x": 371,
+      "y": 211,
+      "w": 248,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-value": {
+      "x": 639,
+      "y": 211,
+      "w": 164,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-expected": {
+      "x": 823,
+      "y": 211,
+      "w": 139,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-rule": {
+      "x": 982,
+      "y": 211,
+      "w": 147,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "banner-action": {
+      "x": 1148,
+      "y": 211,
+      "w": 186,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "equipment-list": {
+      "x": 30,
+      "y": 325,
+      "w": 387,
+      "h": 328,
+      "count": 1,
+      "visible": true
+    },
+    "equipment-row": {
+      "x": 32,
+      "y": 356,
+      "w": 385,
+      "h": 37,
+      "count": 8,
+      "visible": true
+    },
+    "equipment-state": {
+      "x": 108,
+      "y": 365,
+      "w": 42,
+      "h": 20,
+      "count": 8,
+      "visible": true
+    },
+    "equipment-wafer": {
+      "x": 252,
+      "y": 356,
+      "w": 116,
+      "h": 37,
+      "count": 8,
+      "visible": true
+    },
+    "focus-head": {
+      "x": 434,
+      "y": 290,
+      "w": 234,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-source": {
+      "x": 876,
+      "y": 292,
+      "w": 132,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-fold": {
+      "x": 1018,
+      "y": 288,
+      "w": 78,
+      "h": 29,
+      "count": 1,
+      "visible": true
+    },
+    "slot-equipment-diagram": {
+      "x": 434,
+      "y": 328,
+      "w": 662,
+      "h": 420,
+      "count": 1,
+      "visible": true
+    },
+    "equipment-diagram": {
+      "x": 434,
+      "y": 328,
+      "w": 600,
+      "h": 420,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-step": {
+      "x": 434,
+      "y": 329,
+      "w": 190,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-state": {
+      "x": 961,
+      "y": 328,
+      "w": 73,
+      "h": 26,
+      "count": 1,
+      "visible": true
+    },
+    "apc-plate": {
+      "x": 789,
+      "y": 675,
+      "w": 15,
+      "h": 7,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-link": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "diagram-tag-1004": {
+      "x": 633,
+      "y": 602,
+      "w": 85,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1010": {
+      "x": 526,
+      "y": 680,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1001": {
+      "x": 611,
+      "y": 450,
+      "w": 93,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1012": {
+      "x": 596,
+      "y": 394,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1013": {
+      "x": 773,
+      "y": 420,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1006": {
+      "x": 773,
+      "y": 364,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1003": {
+      "x": 872,
+      "y": 529,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-1011": {
+      "x": 698,
+      "y": 673,
+      "w": 84,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-9701": {
+      "x": 849,
+      "y": 597,
+      "w": 131,
+      "h": 60,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-2001": {
+      "x": 484,
+      "y": 515,
+      "w": 87,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "diagram-tag-2002": {
+      "x": 484,
+      "y": 448,
+      "w": 87,
+      "h": 41,
+      "count": 1,
+      "visible": true
+    },
+    "sensor-select": {
+      "x": 468,
+      "y": 754,
+      "w": 250,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "overlay-toggle": {
+      "x": 730,
+      "y": 760,
+      "w": 18,
+      "h": 18,
+      "count": 1,
+      "visible": true
+    },
+    "trend-chart": {
+      "x": 434,
+      "y": 790,
+      "w": 662,
+      "h": 110,
+      "count": 1,
+      "visible": true
+    },
+    "trend-band": {
+      "x": 504,
+      "y": 812,
+      "w": 570,
+      "h": 74,
+      "count": 1,
+      "visible": true
+    },
+    "trend-mean": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trend-overlay": {
+      "x": 504,
+      "y": 826,
+      "w": 570,
+      "h": 48,
+      "count": 1,
+      "visible": true
+    },
+    "trend-flag": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 5,
+      "visible": false
+    },
+    "trend-flag-count": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-chart": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "path-strip": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "path-hop": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 6,
+      "visible": false
+    },
+    "side-panel": {
+      "x": 1118,
+      "y": 276,
+      "w": 306,
+      "h": 624,
+      "count": 1,
+      "visible": true
+    },
+    "side-classify": {
+      "x": 1132,
+      "y": 329,
+      "w": 278,
+      "h": 160,
+      "count": 1,
+      "visible": true
+    },
+    "affected-wafers": {
+      "x": 1132,
+      "y": 545,
+      "w": 278,
+      "h": 86,
+      "count": 1,
+      "visible": true
+    },
+    "action-option": {
+      "x": 1132,
+      "y": 692,
+      "w": 278,
+      "h": 72,
+      "count": 2,
+      "visible": true
+    },
+    "tttm-table": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "tttm-row": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 8,
+      "visible": false
+    },
+    "scr-id": {
+      "x": 1374,
+      "y": 877,
+      "w": 56,
+      "h": 20,
+      "count": 1,
+      "visible": true
+    }
+  }
+}

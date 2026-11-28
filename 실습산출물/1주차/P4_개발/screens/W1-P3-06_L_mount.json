@@ -1,0 +1,548 @@
+{
+  "started": "2026-11-27T14:12:15.131Z",
+  "live": "http://127.0.0.1:5183",
+  "mock": "http://127.0.0.1:5184",
+  "screens": {
+    "live_SCR-01_diagram": {
+      "path": "http://127.0.0.1:5183/monitor",
+      "png": "W1-P3-06_L_live_SCR-01_diagram.png",
+      "ms": 3541,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1356
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 236,
+        "min_font_px": 13,
+        "min_contrast": 5.33,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [],
+        "disabled_under_4_5_exempt": 0
+      },
+      "diagram": {
+        "size": [
+          662,
+          430
+        ],
+        "tags": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [],
+        "comm": 0,
+        "selected": [
+          "1001"
+        ],
+        "eq_state": "normal",
+        "step": "DEP",
+        "source": "fallback",
+        "source_text": "센서 값 = 마지막 완료 웨이퍼 평균(실시간 값 API 준비 중) · 이름표 누르면 아래 추세가 그 센서로"
+      },
+      "console_errors": [],
+      "focus": "EQP-01 · CH-A · RCP-SIN-A"
+    },
+    "live_SCR-05_schema": {
+      "path": "http://127.0.0.1:5183/data",
+      "png": "W1-P3-06_L_live_SCR-05_schema.png",
+      "ms": 1447,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 2260
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 686,
+        "min_font_px": 13,
+        "min_contrast": 4.82,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [
+          {
+            "testid": "sql-editor",
+            "ratio": 4.82,
+            "text": "SELECT run_id,\n       count(*)          "
+          }
+        ],
+        "disabled_under_4_5_exempt": 1
+      },
+      "diagram": null,
+      "console_errors": [],
+      "editor_value": "",
+      "ghost": "SELECT run_id,\n       count(*)                     AS n_rows,\n       count(DISTINCT equipment_id) AS n_equipment,\n       min(received_ts)             AS first_rx,\n       max(received_ts)             AS last_rx\nFROM bronze.trace\nGROUP BY run_id\nORDER BY last_rx DESC\nLIMIT 100",
+      "howto": "왼쪽에서 표·열을 고르면 SQL 창에 들어감 · 빈칸이면 회색 예시를 Tab으로 채움"
+    },
+    "live_SCR-05_browser_sql": {
+      "path": "http://127.0.0.1:5183/data",
+      "png": "W1-P3-06_L_live_SCR-05_browser_sql.png",
+      "ms": 1582,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 2260
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 1000,
+        "min_font_px": 13,
+        "min_contrast": 5.99,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [],
+        "disabled_under_4_5_exempt": 1
+      },
+      "diagram": null,
+      "console_errors": [],
+      "insert_equals_shown": true,
+      "sql": "SELECT collect_id, equipment_id, svid, value, event_ts, received_ts, ingested_ts, run_id, record ->> 'sensor_name' AS \"record.sensor_name\", record ->> 'unit' AS \"record.unit\", record ->> 'chamber_id' AS \"record.chamber_id\", record ->> 'lot_id' AS \"record.lot_id\", record ->> 'wafer_id' AS \"record.wafer_id\", record ->> 'slot_no' AS \"record.slot_no\", record ->> 'recipe_id' AS \"record.recipe_id\", record ->> 'step_id' AS \"record.step_id\", record ->> 'step_no' AS \"record.step_no\", record ->> 'wafers_since_clean' AS \"record.wafers_since_clean\", record ->> 'trace_id' AS \"record.trace_id\", record ->> 'sample_no' AS \"record.sample_no\", record ->> 'link_id' AS \"record.link_id\", record ->> 'collector_id' AS \"record.collector_id\", record ->> 'is_simulated' AS \"record.is_simulated\", record ->> 'collector_seq' AS \"record.collector_seq\", record ->> 'received_ts_basis' AS \"record.received_ts_basis\", record ->> 'record_type' AS \"record.record_type\", record ->> 'schema_version' AS \"record.schema_version\", record ->> 'sent_ts' AS \"record.sent_ts\" FROM bronze.trace WHERE run_id = 'live' AND received_ts >= CURRENT_TIMESTAMP - INTERVAL '120 SECONDS' ORDER BY received_ts DESC LIMIT 10",
+      "run_ms_browser": 108,
+      "status": "10행 · 49.8 ms",
+      "rejected": null
+    },
+    "mock_SCR-01_A06": {
+      "path": "http://127.0.0.1:5184/monitor",
+      "png": "W1-P3-06_L_mock_SCR-01_A06.png",
+      "ms": 791,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1464
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 277,
+        "min_font_px": 13,
+        "min_contrast": 5,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [],
+        "disabled_under_4_5_exempt": 0
+      },
+      "diagram": {
+        "size": [
+          662,
+          430
+        ],
+        "tags": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [
+          "9701"
+        ],
+        "comm": 0,
+        "selected": [
+          "9701"
+        ],
+        "eq_state": "anomaly",
+        "step": "STABILIZE",
+        "source": "snapshot",
+        "source_text": "센서 값 23:12:22 기준 · 이름표 누르면 아래 추세가 그 센서로"
+      },
+      "console_errors": []
+    },
+    "mock_SCR-01_LINK": {
+      "path": "http://127.0.0.1:5184/monitor",
+      "png": "W1-P3-06_L_mock_SCR-01_LINK.png",
+      "ms": 788,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1522
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 279,
+        "min_font_px": 13,
+        "min_contrast": 5.16,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [],
+        "disabled_under_4_5_exempt": 0
+      },
+      "diagram": {
+        "size": [
+          662,
+          430
+        ],
+        "tags": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [],
+        "comm": 11,
+        "selected": [
+          "1001"
+        ],
+        "eq_state": "down",
+        "step": "STABILIZE",
+        "source": "snapshot",
+        "source_text": "센서 값 23:12:23 기준 · 이름표 누르면 아래 추세가 그 센서로"
+      },
+      "console_errors": []
+    },
+    "mock_SCR-02_unknown": {
+      "path": "http://127.0.0.1:5184/path-map",
+      "png": "W1-P3-06_L_mock_SCR-02_unknown.png",
+      "ms": 600,
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 900
+      },
+      "horizontal_scroll": false,
+      "text": {
+        "text_nodes": 170,
+        "min_font_px": 13,
+        "min_contrast": 5.16,
+        "under_13px": [],
+        "under_4_5": [],
+        "placeholders": [],
+        "disabled_under_4_5_exempt": 0
+      },
+      "diagram": null,
+      "console_errors": [],
+      "eqp03_hops": [
+        [
+          "ok",
+          "정상1초",
+          false
+        ],
+        [
+          "comm",
+          "끊김90초",
+          true
+        ],
+        [
+          "unknown",
+          "확인 불가(상류 끊김)",
+          false
+        ],
+        [
+          "unknown",
+          "확인 불가(상류 끊김)",
+          false
+        ],
+        [
+          "unknown",
+          "확인 불가(상류 끊김)",
+          false
+        ],
+        [
+          "unknown",
+          "확인 불가(상류 끊김)",
+          false
+        ]
+      ],
+      "judge": "판정: 확인 불가(상류 끊김) — 앞 구간 LINK-03이 끊겨 이 구간까지 데이터가 오지 않음. 원인 구간을 먼저 확인"
+    }
+  },
+  "expected_network_errors": [
+    "live_SCR-01_diagram: Failed to load resource: the server responded with a status of 404 (Not Found) (/api/fmc/equipment/EQP-01/snapshot)"
+  ],
+  "failures": [],
+  "demo_state_before": {
+    "running": true,
+    "wafer_period_s": 15,
+    "injected": [],
+    "equipment": [
+      {
+        "equipment_id": "EQP-01",
+        "lot_id": "LOT-01-261127141011",
+        "wafer_id": "LOT-01-261127141011-W09",
+        "slot_no": 9,
+        "wafers_since_clean": 8,
+        "link_id": "LINK-01",
+        "collector_id": "COL-01",
+        "collector_seq": 38891
+      },
+      {
+        "equipment_id": "EQP-02",
+        "lot_id": "LOT-02-261127140928",
+        "wafer_id": "LOT-02-261127140928-W12",
+        "slot_no": 12,
+        "wafers_since_clean": 11,
+        "link_id": "LINK-02",
+        "collector_id": "COL-01",
+        "collector_seq": 38838
+      },
+      {
+        "equipment_id": "EQP-03",
+        "lot_id": "LOT-03-261127140845",
+        "wafer_id": "LOT-03-261127140845-W14",
+        "slot_no": 14,
+        "wafers_since_clean": 13,
+        "link_id": "LINK-03",
+        "collector_id": "COL-01",
+        "collector_seq": 35943
+      },
+      {
+        "equipment_id": "EQP-04",
+        "lot_id": "LOT-04-261127140802",
+        "wafer_id": "LOT-04-261127140802-W17",
+        "slot_no": 17,
+        "wafers_since_clean": 16,
+        "link_id": "LINK-04",
+        "collector_id": "COL-01",
+        "collector_seq": 38820
+      },
+      {
+        "equipment_id": "EQP-05",
+        "lot_id": "LOT-05-261127140719",
+        "wafer_id": "LOT-05-261127140719-W20",
+        "slot_no": 20,
+        "wafers_since_clean": 19,
+        "link_id": "LINK-05",
+        "collector_id": "COL-02",
+        "collector_seq": 38767
+      },
+      {
+        "equipment_id": "EQP-06",
+        "lot_id": "LOT-06-261127140636",
+        "wafer_id": "LOT-06-261127140636-W23",
+        "slot_no": 23,
+        "wafers_since_clean": 22,
+        "link_id": "LINK-06",
+        "collector_id": "COL-02",
+        "collector_seq": 38724
+      },
+      {
+        "equipment_id": "EQP-07",
+        "lot_id": "LOT-07-261127141207",
+        "wafer_id": "LOT-07-261127141207-W01",
+        "slot_no": 1,
+        "wafers_since_clean": 0,
+        "link_id": "LINK-07",
+        "collector_id": "COL-02",
+        "collector_seq": 38685
+      },
+      {
+        "equipment_id": "EQP-08",
+        "lot_id": "LOT-08-261127141124",
+        "wafer_id": "LOT-08-261127141124-W04",
+        "slot_no": 4,
+        "wafers_since_clean": 3,
+        "link_id": "LINK-08",
+        "collector_id": "COL-02",
+        "collector_seq": 38636
+      }
+    ],
+    "kinds": [
+      {
+        "kind": "A05",
+        "label": "Wafer Sliding(웨이퍼 단발 이상) — 주입 뒤 첫 웨이퍼 1매만 Vrms·Load↓ 반사파↑",
+        "in_spec": true
+      },
+      {
+        "kind": "A06",
+        "label": "OES 창 오염(센서 이상) — N 367 세기가 매마다 4.5%씩 줄어듦(최저 55%)",
+        "in_spec": true
+      },
+      {
+        "kind": "A07",
+        "label": "MFC 이상 — NH3 유량 실측이 매마다 +1.5%씩 벗어남",
+        "in_spec": true
+      },
+      {
+        "kind": "A08",
+        "label": "온도 제어 이상 — 히터 온도↑(+0.12 ℃/매)·히터 출력↓(−0.3 %/매)",
+        "in_spec": true
+      },
+      {
+        "kind": "path:LINK",
+        "label": "통신(LINK) 끊김 — trace·equipment_alive·linktest 끊김",
+        "in_spec": true
+      },
+      {
+        "kind": "path:PC",
+        "label": "장비 PC 무응답 — trace·equipment_alive 끊김",
+        "in_spec": true
+      },
+      {
+        "kind": "path:COL",
+        "label": "수집기 장애 — 같은 수집기의 장비 전부 수신 없음",
+        "in_spec": true
+      },
+      {
+        "kind": "path:delay",
+        "label": "통신 지연 — 통신 구간을 지나는 레코드 수신 +15초",
+        "in_spec": true
+      },
+      {
+        "kind": "chamber",
+        "label": "챔버 상태 이상(막 누적 가속, 드리프트)",
+        "in_spec": false
+      },
+      {
+        "kind": "heater_aging",
+        "label": "히터 열화(출력만 상승)",
+        "in_spec": false
+      },
+      {
+        "kind": "leak",
+        "label": "리크(APC 열림·N 367·압력 상승)",
+        "in_spec": false
+      },
+      {
+        "kind": "rf_match",
+        "label": "RF 매처 이상(반사파 상승·Tune 변화)",
+        "in_spec": false
+      }
+    ],
+    "now": "2026-11-27T14:12:15.419Z",
+    "retention_min": 60
+  },
+  "snapshot_endpoint_status": 404,
+  "demo_state_after": {
+    "running": true,
+    "wafer_period_s": 15,
+    "injected": [],
+    "equipment": [
+      {
+        "equipment_id": "EQP-01",
+        "lot_id": "LOT-01-261127141011",
+        "wafer_id": "LOT-01-261127141011-W09",
+        "slot_no": 9,
+        "wafers_since_clean": 8,
+        "link_id": "LINK-01",
+        "collector_id": "COL-01",
+        "collector_seq": 38943
+      },
+      {
+        "equipment_id": "EQP-02",
+        "lot_id": "LOT-02-261127140928",
+        "wafer_id": "LOT-02-261127140928-W12",
+        "slot_no": 12,
+        "wafers_since_clean": 11,
+        "link_id": "LINK-02",
+        "collector_id": "COL-01",
+        "collector_seq": 38892
+      },
+      {
+        "equipment_id": "EQP-03",
+        "lot_id": "LOT-03-261127140845",
+        "wafer_id": "LOT-03-261127140845-W15",
+        "slot_no": 15,
+        "wafers_since_clean": 14,
+        "link_id": "LINK-03",
+        "collector_id": "COL-01",
+        "collector_seq": 36003
+      },
+      {
+        "equipment_id": "EQP-04",
+        "lot_id": "LOT-04-261127140802",
+        "wafer_id": "LOT-04-261127140802-W18",
+        "slot_no": 18,
+        "wafers_since_clean": 17,
+        "link_id": "LINK-04",
+        "collector_id": "COL-01",
+        "collector_seq": 38863
+      },
+      {
+        "equipment_id": "EQP-05",
+        "lot_id": "LOT-05-261127140719",
+        "wafer_id": "LOT-05-261127140719-W21",
+        "slot_no": 21,
+        "wafers_since_clean": 20,
+        "link_id": "LINK-05",
+        "collector_id": "COL-02",
+        "collector_seq": 38807
+      },
+      {
+        "equipment_id": "EQP-06",
+        "lot_id": "LOT-06-261127140636",
+        "wafer_id": "LOT-06-261127140636-W24",
+        "slot_no": 24,
+        "wafers_since_clean": 23,
+        "link_id": "LINK-06",
+        "collector_id": "COL-02",
+        "collector_seq": 38767
+      },
+      {
+        "equipment_id": "EQP-07",
+        "lot_id": "LOT-07-261127141207",
+        "wafer_id": "LOT-07-261127141207-W01",
+        "slot_no": 1,
+        "wafers_since_clean": 0,
+        "link_id": "LINK-07",
+        "collector_id": "COL-02",
+        "collector_seq": 38731
+      },
+      {
+        "equipment_id": "EQP-08",
+        "lot_id": "LOT-08-261127141124",
+        "wafer_id": "LOT-08-261127141124-W04",
+        "slot_no": 4,
+        "wafers_since_clean": 3,
+        "link_id": "LINK-08",
+        "collector_id": "COL-02",
+        "collector_seq": 38698
+      }
+    ],
+    "kinds": [
+      {
+        "kind": "A05",
+        "label": "Wafer Sliding(웨이퍼 단발 이상) — 주입 뒤 첫 웨이퍼 1매만 Vrms·Load↓ 반사파↑",
+        "in_spec": true
+      },
+      {
+        "kind": "A06",
+        "label": "OES 창 오염(센서 이상) — N 367 세기가 매마다 4.5%씩 줄어듦(최저 55%)",
+        "in_spec": true
+      },
+      {
+        "kind": "A07",
+        "label": "MFC 이상 — NH3 유량 실측이 매마다 +1.5%씩 벗어남",
+        "in_spec": true
+      },
+      {
+        "kind": "A08",
+        "label": "온도 제어 이상 — 히터 온도↑(+0.12 ℃/매)·히터 출력↓(−0.3 %/매)",
+        "in_spec": true
+      },
+      {
+        "kind": "path:LINK",
+        "label": "통신(LINK) 끊김 — trace·equipment_alive·linktest 끊김",
+        "in_spec": true
+      },
+      {
+        "kind": "path:PC",
+        "label": "장비 PC 무응답 — trace·equipment_alive 끊김",
+        "in_spec": true
+      },
+      {
+        "kind": "path:COL",
+        "label": "수집기 장애 — 같은 수집기의 장비 전부 수신 없음",
+        "in_spec": true
+      },
+      {
+        "kind": "path:delay",
+        "label": "통신 지연 — 통신 구간을 지나는 레코드 수신 +15초",
+        "in_spec": true
+      },
+      {
+        "kind": "chamber",
+        "label": "챔버 상태 이상(막 누적 가속, 드리프트)",
+        "in_spec": false
+      },
+      {
+        "kind": "heater_aging",
+        "label": "히터 열화(출력만 상승)",
+        "in_spec": false
+      },
+      {
+        "kind": "leak",
+        "label": "리크(APC 열림·N 367·압력 상승)",
+        "in_spec": false
+      },
+      {
+        "kind": "rf_match",
+        "label": "RF 매처 이상(반사파 상승·Tune 변화)",
+        "in_spec": false
+      }
+    ],
+    "now": "2026-11-27T14:12:22.258Z",
+    "retention_min": 60
+  },
+  "finished": "2026-11-27T14:12:24.677Z"
+}

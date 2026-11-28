@@ -1,0 +1,38 @@
+{
+  "note": "가상 데이터 — 수집 경로(D안 메타데이터 형식: 산출물/최종/FMC/FMC_수집경로_예시.json을 8대로 넓힘). 구간 상태(state)와 진단(suspect)은 fmc-data가 줄 판정 결과를 흉내 낸 고정값이다.",
+  "rules": { "delayed_if_gap_over_expected_x": 2, "down_if_gap_over_expected_x": 5 },
+  "hops_template": [
+    { "id": "{EQP}", "kind": "equipment", "label": "장비 PC", "expected_s": 15, "age_s": 3 },
+    { "id": "LINK-{N}", "kind": "link", "label": "통신", "expected_s": 15, "age_s": 3 },
+    { "id": "COL-01", "kind": "collector", "label": "수집기", "expected_s": 15, "age_s": 2 },
+    { "id": "BRONZE", "kind": "stage", "label": "Bronze 원본 보존", "expected_s": 60, "age_s": 20 },
+    { "id": "SILVER", "kind": "stage", "label": "Silver 형식 통일", "expected_s": 60, "age_s": 35 },
+    { "id": "GOLD", "kind": "stage", "label": "Gold 알람·지표", "expected_s": 60, "age_s": 50 }
+  ],
+  "equipment": [
+    { "id": "EQP-01", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-02", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-03", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-04", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-05", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-06", "protocol": "SECS/GEM(HSMS)" },
+    { "id": "EQP-07", "protocol": "File Drop(FTP)" },
+    { "id": "EQP-08", "protocol": "SECS/GEM(HSMS)" }
+  ],
+  "overrides": {
+    "linkdown": {
+      "EQP-03": {
+        "hops": { "EQP-03": { "age_s": 12 }, "LINK-03": { "age_s": 90, "state": "comm" }, "BRONZE": { "age_s": 89 }, "SILVER": { "age_s": 104 }, "GOLD": { "age_s": 112 } },
+        "suspect_hop": "LINK-03",
+        "owner": "네트워크 담당",
+        "reason": "장비 PC 12초 전·수집기 2초 전은 정상, LINK-03만 90초 조용함 → 수집기에 가장 가까운 조용한 구간"
+      },
+      "EQP-06": {
+        "hops": { "LINK-06": { "age_s": 38, "state": "delayed" } },
+        "suspect_hop": "LINK-06",
+        "owner": "네트워크 담당",
+        "reason": "LINK-06 38초 조용함(기대 15초 × 2.5) → 지연"
+      }
+    }
+  }
+}

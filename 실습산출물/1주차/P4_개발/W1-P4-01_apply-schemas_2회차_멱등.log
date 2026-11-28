@@ -1,0 +1,28 @@
+[17:25:14] Secret fmc-store/fmc-ro 이미 있음 — 기존 비밀번호 사용
+[17:25:14] Secret fmc-store/fmc-ro 적용 (키: FMC_RO_PASSWORD)
+[17:25:14] Secret fmc-app/fmc-ro 적용 (키: FMC_RO_PASSWORD)
+psql:/tmp/fmc-sql/V1__init.sql:19: NOTICE:  schema "bronze" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:20: NOTICE:  schema "ops" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:33: NOTICE:  relation "trace" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:34: NOTICE:  relation "trace_eq_recv" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:47: NOTICE:  relation "heartbeat" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:48: NOTICE:  relation "hb_eq_hop_recv" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:59: NOTICE:  relation "alert" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:64: NOTICE:  schema "silver" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:65: NOTICE:  schema "gold" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:70: NOTICE:  schema "chat" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:78: NOTICE:  relation "conversation" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:79: NOTICE:  relation "idx_conversation_updated" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:93: NOTICE:  relation "message" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:94: NOTICE:  relation "idx_message_conversation_time" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:95: NOTICE:  relation "idx_message_request_id" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:102: NOTICE:  relation "feedback" already exists, skipping
+psql:/tmp/fmc-sql/V1__init.sql:103: NOTICE:  relation "idx_feedback_rating_time" already exists, skipping
+  fmc_ro: 비밀번호를 환경변수에서 설정함(값은 출력하지 않음)
+[17:25:15] PostgreSQL: V1__init.sql + grant_ro.sql 적용
+  스키마: bronze,chat,gold,ops,silver
+[17:25:16] ES 색인 fmc-kb-v1 이미 있음
+[17:25:16] Qdrant 컬렉션 fmc_kb_v1 이미 있음
+[17:25:17] Qdrant payload 인덱스 7개 적용
+[17:25:17] Qdrant 별칭 fmc-kb 이미 있음
+[17:25:17] 완료 — 다음: 적재 Job(kubectl apply -f app/platform/k8s/base/jobs/fmc-load.yaml) → bash app/scripts/verify-infra.sh

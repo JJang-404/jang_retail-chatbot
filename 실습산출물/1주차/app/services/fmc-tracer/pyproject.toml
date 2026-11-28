@@ -1,0 +1,25 @@
+[project]
+name = "fmc-tracer"
+version = "0.1.0"
+description = "FMC 트레이서 불릿 — 시뮬레이터 출력 → PostgreSQL Bronze → 구간 판정·진단 → 알림 → 수집 경로 지도"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "psycopg[binary]==3.3.9",
+]
+
+[build-system]
+requires = ["uv_build==0.13.8"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[project.scripts]
+fmc-tracer = "fmc_tracer.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["pg: PostgreSQL(FMC_PG_DSN)이 필요한 통합 테스트 — 없으면 건너뜀"]

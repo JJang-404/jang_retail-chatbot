@@ -1,0 +1,53 @@
+{
+  "question": "3번 설비 데이터가 안 와요",
+  "base": "http://localhost:5183",
+  "api_target": "http://localhost:18080",
+  "monitor": {
+    "equipment_requests": 4,
+    "poll_gaps_ms": [
+      10001,
+      10002,
+      10001
+    ],
+    "max_gap_ms": 10002,
+    "api_mode": "실제 API",
+    "live_status": "실연동fmc-data 판정 09:06:55 · 10초마다 조회 · 마지막 갱신 21:21:02",
+    "rows": [
+      "EQP-03장비 이상5초 전LOT-03-0001 #20",
+      "EQP-07장비 이상5초 전LOT-07-0001 #25"
+    ],
+    "commcheck": {
+      "regions": 4,
+      "checked": 16,
+      "bad": []
+    }
+  },
+  "browser_first_token_ms": 9264,
+  "browser_total_ms": 9266,
+  "chat": {
+    "answer": "설비 3번(EQP-03)의 데이터 수집 경로 상태를 확인한 결과, 현재 모든 구간이 정상 상태로 표시되고 있습니다. 특히 장비 PC, 통신 구간(LINK-03), 그리고 수집기 구간(COL-01) 모두 상태가 양호하며, 최근에는 통신 구간(LINK-03)과 수집기 구간(COL-01)에서 일시적인 지연과 끊김 의심 현상이 있었으나 현재는 정상으로 돌아왔습니다. 마지막으로 수집기 구간에서 데이터 수신 시각은 정확히 기록되어 있지 않지만, 모든 연결 상태가 안정적임을 확인했습니다. 담당자님께서는 데이터 수신이 지연되거나 누락되는 특이 사항이 없는지 추가로 모니터링해 주시고, 특히 수집기와의 연결 상태를 지속적으로 점검해 주시기 바랍니다.",
+    "meta": "FMC 코파일럿가상 데이터경로 router → diag_agent → critic → responder · 첫 글자 9166 ms · 전체 9179 ms",
+    "agent_chips": [
+      "분류:done",
+      "경로 진단:done",
+      "검수:done",
+      "답 정리:done"
+    ],
+    "citation_chips": [
+      "경로 [EQP-03#path] EQP-03 수집 경로 상태(판정 09:06:55)",
+      "알람 [alert#11] EQP-03 상태 전이 down→ok",
+      "알람 [alert#10] EQP-03 상태 전이 delayed→down"
+    ],
+    "snippet": "EQP-03(설비) 정상 마지막 09:06:50; LINK-03(통신) 정상 마지막 09:06:50; COL-01(수집기) 정상 마지막 09:06:50",
+    "sse_counts": {
+      "agent": 8,
+      "citation": 3,
+      "token": 74,
+      "done": 1,
+      "error": 0
+    },
+    "error": null
+  },
+  "console_errors": [],
+  "pass": true
+}

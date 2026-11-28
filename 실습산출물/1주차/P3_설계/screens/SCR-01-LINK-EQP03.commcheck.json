@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-01-LINK-EQP03",
+  "path": "/monitor",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 23,
+  "by_state": {
+    "comm": 23,
+    "delayed": 0
+  },
+  "checked": 201,
+  "bad": []
+}

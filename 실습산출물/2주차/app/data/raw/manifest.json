@@ -1,0 +1,1921 @@
+{
+ "as_of": "2026-11-28",
+ "equipment": {
+  "anomalies_total": 32,
+  "lots": 1,
+  "rows": {
+   "events.jsonl": 3942,
+   "heartbeat.jsonl": 14736,
+   "trace.jsonl": 268356
+  },
+  "run_counts": {
+   "normal": 4,
+   "path": 20,
+   "value": 12
+  },
+  "runs": 36,
+  "runs_detail": [
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "collector_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 COL-01(수집기) 구간 끊김 의심 — 2026-01-05T00:01:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "COL-01",
+      "params": {
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P1-s101",
+    "config_sha256": "3cee3a7a108f503fa998b0191bebaca83cf79940e37d601204f96b1260ee91f0",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64700,
+      "sha256": "a8882c7bb79ffcc9d07cd23cc00c5bebc4fed2bb55699a09eae5d2232aa3269e"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 204059,
+      "sha256": "e91972a9802a77379e4184f419feafcb8e18755e4454a9a0b4d78220c7c4894b"
+     },
+     "trace.jsonl": {
+      "bytes": 5149685,
+      "sha256": "201dc110c22483dc9c9ceba60721a08782501921d9e032e74a543374dba05cf5"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P1",
+    "path": "raw/equipment/P1-s101",
+    "seed": 101,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7603건, collect_id 중복 0 (레코드 버전: v0.2 7602건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "collector_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 COL-01(수집기) 구간 끊김 의심 — 2026-01-05T00:01:20.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "COL-01",
+      "params": {
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:20.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P1-s102",
+    "config_sha256": "a6a1d9fd70a48d55e22c0471f80123bbb7b0a233f76b557ff0136651a59610ab",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64692,
+      "sha256": "6a95ba32854caec8e3119a3d143afcb272d27bf0faaed4bc1669db7e644a0832"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 204054,
+      "sha256": "3da8e69bf65e21943161b9ce5bce9358b2b7f3f020575184261833157f5b5b5e"
+     },
+     "trace.jsonl": {
+      "bytes": 5149389,
+      "sha256": "2b2d0cf3cd84473a71a0d2ccba78ff9f774ddf071d617a020d6f18de6b1b61a8"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P1",
+    "path": "raw/equipment/P1-s102",
+    "seed": 102,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7603건, collect_id 중복 0 (레코드 버전: v0.2 7602건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 6,
+        "linktest": 6,
+        "trace": 644
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "collector_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 COL-01(수집기) 구간 끊김 의심 — 2026-01-05T00:01:40.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "COL-01",
+      "params": {
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P1-s103",
+    "config_sha256": "e14115c1472d4fe114d5e79f3c037337f4cebcf851bcb8ba0e3f704c2f1a19cd",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 65964,
+      "sha256": "a986c27541b26dd919efe1357e46cd2fd2a75830c6c12554f45c22b993b134e6"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 204056,
+      "sha256": "563d541153e90c89d70cec327b80b3a61b3d7a6a477aa3f14dad882baa899989"
+     },
+     "trace.jsonl": {
+      "bytes": 5069699,
+      "sha256": "3c818a7830d8d70eab4cbac7cd1ad0066ce8fe98b95ea3e223be6d92d4da67f9"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P1",
+    "path": "raw/equipment/P1-s103",
+    "seed": 103,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7489건, collect_id 중복 0 (레코드 버전: v0.2 7488건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "collector_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:03:00.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 COL-01(수집기) 구간 끊김 의심 — 2026-01-05T00:02:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "COL-01",
+      "params": {
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P1-s104",
+    "config_sha256": "47a8163aebc0e85013abc4e3c298f4154a31696db902eb639ec4e374f98fc152",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64688,
+      "sha256": "5a2ed40f17fc113a4eb4dbaa242273c4095c2df4e40b1ee37827d7eb874fc54f"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 204054,
+      "sha256": "b1cbcfa38b9a192877bdf7557a4e1a3c2069378803ebbd78b23b0963bf2dbc6c"
+     },
+     "trace.jsonl": {
+      "bytes": 5148522,
+      "sha256": "b52790702d4280299717ddefc3cba294ee027f480cdb377fb4a2a37b9bfba3a7"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P1",
+    "path": "raw/equipment/P1-s104",
+    "seed": 104,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7603건, collect_id 중복 0 (레코드 버전: v0.2 7602건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 LINK-03(통신) 구간 끊김 의심 — 2026-01-05T00:01:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "LINK-03",
+      "params": {
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P2-s101",
+    "config_sha256": "316c166c2f9ceeaae4fb172bef1dfc12ccad75b807d65c5101262b7c43241de6",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64700,
+      "sha256": "7ac170341478bae95d1e514e72fea4c8ee09b31515f2e328fd236fe64fba1c6b"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 210420,
+      "sha256": "4f85466bcff61ce916718501e08a0a00ee694cd141d9db55693022a266ae9ed0"
+     },
+     "trace.jsonl": {
+      "bytes": 5149696,
+      "sha256": "e86049478b1d196956867b524af5601b57898d967820b922a28f494a92ef3037"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P2",
+    "path": "raw/equipment/P2-s101",
+    "seed": 101,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7615건, collect_id 중복 0 (레코드 버전: v0.2 7614건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 LINK-07(통신) 구간 끊김 의심 — 2026-01-05T00:01:20.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "LINK-07",
+      "params": {
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:20.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P2-s102",
+    "config_sha256": "b2a18cae26b90fc40cd96ee7cab9e9db66119753baa7fbaa822a41de8b7071e8",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64694,
+      "sha256": "e30b4b4919f0c2d32e0712f9d95b9fcea12eca1785d3ee53bf721dcd01502f9f"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 210416,
+      "sha256": "72447ac7fd3b5dbd8b0ef7acb5f27955a8f2fec3f79bf13cfd1215dfc3fab0bc"
+     },
+     "trace.jsonl": {
+      "bytes": 5149397,
+      "sha256": "d6bae6da9f0e96e2c4cd9d45eff249e2cda4db8b059e01ca14a781f92f35836c"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P2",
+    "path": "raw/equipment/P2-s102",
+    "seed": 102,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7615건, collect_id 중복 0 (레코드 버전: v0.2 7614건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 6,
+        "linktest": 6,
+        "trace": 644
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 LINK-03(통신) 구간 끊김 의심 — 2026-01-05T00:01:40.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "LINK-03",
+      "params": {
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P2-s103",
+    "config_sha256": "82320d1ad7650fcbfaedbb2a7458b94a54ffa6570e707ac388ead1f93fc17fe7",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 65964,
+      "sha256": "3d1f0ddfdde3ecd3e99178033cca1cb3a4f14f039e9388d783832c25c56f67dc"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 210416,
+      "sha256": "00bdb9b9e09017a20e3a5310cefd109da5242f3720f526bc10abee685178d477"
+     },
+     "trace.jsonl": {
+      "bytes": 5069711,
+      "sha256": "001f394c48b35101c902bebb0a2debabfd1548898af701efa3b1fe56d0a7df48"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P2",
+    "path": "raw/equipment/P2-s103",
+    "seed": 103,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7501건, collect_id 중복 0 (레코드 버전: v0.2 7500건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "linktest",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:03:00.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 LINK-07(통신) 구간 끊김 의심 — 2026-01-05T00:02:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "LINK-07",
+      "params": {
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P2-s104",
+    "config_sha256": "1ae369408339f2fc01d0fb250c22a865e564f085267265893f1cf23f39a2ddd1",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64688,
+      "sha256": "ef906e003587dbd60d1e37b6cbc4bd6a594030ae1c2c3ab466983f08fc0ad85a"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 210426,
+      "sha256": "b372f229ae79f106682f47a4e6b9cffeb201b776ba05ba123775230171019d4e"
+     },
+     "trace.jsonl": {
+      "bytes": 5148522,
+      "sha256": "be997a46a0903154ab0bc5c0fb23d03a8797f0bde0a18c8f309eb4f64fa39d69"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P2",
+    "path": "raw/equipment/P2-s104",
+    "seed": 104,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7615건, collect_id 중복 0 (레코드 버전: v0.2 7614건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 EQP-03(설비) 구간 끊김 의심 — 2026-01-05T00:01:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "EQP-03",
+      "params": {
+       "hop_kind": "equipment"
+      },
+      "start_ts": "2026-01-05T00:01:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P3-s101",
+    "config_sha256": "4997f903ed6a3a8262f84631d5431531ba564d2cc81ef63408eecd241043f390",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64700,
+      "sha256": "6b3aa3769feaeef44801677c5d3b2471dc7fcfd76ffa612dc36e21255faeb459"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 213540,
+      "sha256": "8b7eee5095b3ae1fd8a2de29884d190e05086f9e269fc3a3caeb477331bc3da0"
+     },
+     "trace.jsonl": {
+      "bytes": 5149702,
+      "sha256": "644af4917be4a4d242261ed09be9bb3cf3bd813f796d28b08380e1402ea13132"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P3",
+    "path": "raw/equipment/P3-s101",
+    "seed": 101,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7621건, collect_id 중복 0 (레코드 버전: v0.2 7620건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 EQP-07(설비) 구간 끊김 의심 — 2026-01-05T00:01:20.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "EQP-07",
+      "params": {
+       "hop_kind": "equipment"
+      },
+      "start_ts": "2026-01-05T00:01:20.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P3-s102",
+    "config_sha256": "b9f43d63506ea6aada7996d33684c0d7c7efa35fa5a4eaa5556ec17593cdb189",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64694,
+      "sha256": "cd796667484049fabc69828c06fec661caca639796e6c7e9209876acba20bfd7"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 213536,
+      "sha256": "ce581f305d9fe0d8de0bd72d5066642916dbde933ed5b8118f8ddb4efb57fe85"
+     },
+     "trace.jsonl": {
+      "bytes": 5149403,
+      "sha256": "203038d6246707bf49ce775ac936517ced2f8a137f2b4f0e85fd113f14cd05e2"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P3",
+    "path": "raw/equipment/P3-s102",
+    "seed": 102,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7621건, collect_id 중복 0 (레코드 버전: v0.2 7620건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 6,
+        "trace": 644
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:02:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 EQP-03(설비) 구간 끊김 의심 — 2026-01-05T00:01:40.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "EQP-03",
+      "params": {
+       "hop_kind": "equipment"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P3-s103",
+    "config_sha256": "a2387b5c563b1695c15553a291e1669aa32857128ee6593d36aaea0ca1631ff5",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 65964,
+      "sha256": "2cfc057df3915449cfac23c2fa7baf8678c61fe62a28dea0c79b955636a19f52"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 213536,
+      "sha256": "4f970f2dfeab981c6fd22a04cf7a7914cb4f7c99b677e6c14329b5efed9d204b"
+     },
+     "trace.jsonl": {
+      "bytes": 5069717,
+      "sha256": "9c8fe76b63c26b9719f02053342fd7245f5a53a17a52d2d38e3cfb28aba92f5c"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P3",
+    "path": "raw/equipment/P3-s103",
+    "seed": 103,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7507건, collect_id 중복 0 (레코드 버전: v0.2 7506건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "dropped_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "trace": 528
+       },
+       "silenced_kinds": [
+        "trace",
+        "equipment_alive",
+        "event"
+       ]
+      },
+      "end_ts": "2026-01-05T00:03:00.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 EQP-07(설비) 구간 끊김 의심 — 2026-01-05T00:02:00.000Z부터 60초 동안 이 구간을 지나는 데이터 수신 없음",
+      "hop_id": "EQP-07",
+      "params": {
+       "hop_kind": "equipment"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "time_basis": "received_ts",
+      "type": "outage"
+     }
+    ],
+    "cell": "P3-s104",
+    "config_sha256": "8db5c32069ab743ddd8673034d8a72934b10cae13e9d61ee3443f4449790f03a",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 64688,
+      "sha256": "f3488faff360633700c546549dca2b74786103384d1e17bcdc58e1b167f7b20f"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 213552,
+      "sha256": "5e919321d3a5f374f1fd6c696d75f8361f5a83704548ab9a96b9f7fe6f49ea4a"
+     },
+     "trace.jsonl": {
+      "bytes": 5148522,
+      "sha256": "cc5f031cda40ca14e8d3d18b74b3212c4eadb445e8caae53dfbe31f0e1c2bbda"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P3",
+    "path": "raw/equipment/P3-s104",
+    "seed": 104,
+    "type": "outage",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 7621건, collect_id 중복 0 (레코드 버전: v0.2 7620건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:02:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 LINK-03(통신) 구간 지연 — 2026-01-05T00:01:00.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "LINK-03",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:00.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P4-s101",
+    "config_sha256": "d0d975c74b3976d0ff908c8c41a1c1e6f5521947df26778eee859df25ca45fb7",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "4c1fe6c3ef804c6f666ffb0045e7c7fea3a886bd8e8a58d2f9ffb352ca2b60ab"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219920,
+      "sha256": "8306c8abae8d3232a0f91b6f6048fa694464ee910be51bb53a487fb05cf00367"
+     },
+     "trace.jsonl": {
+      "bytes": 5532608,
+      "sha256": "fedcb863cba3073d3296e313910a9ff590ad013e8486475d77aca73e83ac4345"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P4",
+    "path": "raw/equipment/P4-s101",
+    "seed": 101,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:02:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 LINK-07(통신) 구간 지연 — 2026-01-05T00:01:20.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "LINK-07",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:20.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P4-s102",
+    "config_sha256": "d3dbba47dd28f60fdd949267daf31f210cefb655557d8334bcdf3ade402ef6b8",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "a5f34cf6ad9529f1df2b98d3944b360c6092fe1e0bc8e097a52950c6193e1c8b"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219921,
+      "sha256": "0d924255578f96e504a9d4ea1fe6d22ec3b2cf3ed30b9a8d3d2a208afe11918b"
+     },
+     "trace.jsonl": {
+      "bytes": 5532701,
+      "sha256": "f8e12eaf61323d396b172c2dd6d89bc9a88db4eb3111a55f5733cf7500d6f901"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P4",
+    "path": "raw/equipment/P4-s102",
+    "seed": 102,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "equipment_alive": 12,
+        "event": 6,
+        "linktest": 6,
+        "trace": 644
+       }
+      },
+      "end_ts": "2026-01-05T00:02:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 LINK-03(통신) 구간 지연 — 2026-01-05T00:01:40.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "LINK-03",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P4-s103",
+    "config_sha256": "ad1fbd9eb145f7ab90d3a6f19c99495c0f79d8fb7a4d8acaa6ab2b47bbab6e69",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "f235852ab13f601abefd0fb986540d2e032fb6b261926e6268c19de8eb2e9d9c"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219921,
+      "sha256": "76a1d4bfb576da0db3887dfb6ee29bc2f0c0353b8abdf1f3c3a668acab4362de"
+     },
+     "trace.jsonl": {
+      "bytes": 5532658,
+      "sha256": "be0f1f0abb47beda55c00d58c0599adacb71992688f9779e3526596dff929ebc"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P4",
+    "path": "raw/equipment/P4-s103",
+    "seed": 103,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:03:00.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 LINK-07(통신) 구간 지연 — 2026-01-05T00:02:00.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "LINK-07",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "link"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P4-s104",
+    "config_sha256": "8ace927da8bcf041bdeb3ab8b1bc4a08918f38b59bb1e9f5d5d6f998356266dd",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69685,
+      "sha256": "bc86da8a1b171e3aa6c182e1688b110a4a6fe28c38e57de355d634c909a79cf1"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "1a8a9d710caedb2a10f60f1878f0f5af8bdb06230e7131441e4207e743c2d86a"
+     },
+     "trace.jsonl": {
+      "bytes": 5532545,
+      "sha256": "be92d8936cbe8723c25c4f4b77c66c7287f60e84a5cd21ed70a7106758d1b9a2"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P4",
+    "path": "raw/equipment/P4-s104",
+    "seed": 104,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:02:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 COL-01(수집기) 구간 지연 — 2026-01-05T00:01:00.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "COL-01",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:00.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P5-s101",
+    "config_sha256": "0fde3c5b6840b63471a1c28d01dfe88c3d4750c7044e38a6aa23dda693a64aa4",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "9118c28aec68abc6fb8d331a24d4fd388075a74f44579356e245c908ae7695c7"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219921,
+      "sha256": "b1078ecc024f3c6d438542e62290c7ed4aba6dc981917c6b194d83dce857f7d5"
+     },
+     "trace.jsonl": {
+      "bytes": 5532607,
+      "sha256": "2a80529e97b2d2f93be5ffefce47fb4448d4c073eff7534e2cc29a2ffb504183"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P5",
+    "path": "raw/equipment/P5-s101",
+    "seed": 101,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:02:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 COL-01(수집기) 구간 지연 — 2026-01-05T00:01:20.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "COL-01",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:20.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P5-s102",
+    "config_sha256": "c2003aa11d03b72ee70900a339b843d9dfe01749158ccad02950ce9c6f5b5892",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69685,
+      "sha256": "02b8bf261766cf6d5fd10497c38c1d32989321f9c4f82208ef7defd555003fdf"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "658684cb44981d92930736ccac4273ea62637093bc3b5221fe6590b0fa3dfac1"
+     },
+     "trace.jsonl": {
+      "bytes": 5532699,
+      "sha256": "fbaf87c6aa818021f3be77318780690f5bfc48a71b04b58fbd2f51ec434be7cf"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P5",
+    "path": "raw/equipment/P5-s102",
+    "seed": 102,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 6,
+        "linktest": 6,
+        "trace": 644
+       }
+      },
+      "end_ts": "2026-01-05T00:02:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03의 COL-01(수집기) 구간 지연 — 2026-01-05T00:01:40.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "COL-01",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P5-s103",
+    "config_sha256": "d3bb6e053666df5c1a24a7108bb0c96d017ae8e30c0ad0a356647ac39f550850",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "b68a7fd4d4762d59133658b328f0d9cad90015853a59e7b36a12890f96c238ea"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "4b3be571894e8574231f224cd37a5d729e70dca2a4ad7353543c4da601a81853"
+     },
+     "trace.jsonl": {
+      "bytes": 5532655,
+      "sha256": "4027b09422914d6177309f64caf0a88f776878387048644ff9adca690909f8ba"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P5",
+    "path": "raw/equipment/P5-s103",
+    "seed": 103,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "path",
+      "effects": {
+       "delayed_rows": {
+        "collector_alive": 12,
+        "equipment_alive": 12,
+        "event": 8,
+        "linktest": 6,
+        "trace": 528
+       }
+      },
+      "end_ts": "2026-01-05T00:03:00.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07의 COL-01(수집기) 구간 지연 — 2026-01-05T00:02:00.000Z부터 60초 동안 수신이 약 15초 늦음(데이터 손실 없음)",
+      "hop_id": "COL-01",
+      "params": {
+       "delay_s": 15,
+       "hop_kind": "collector"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "time_basis": "received_ts",
+      "type": "delay"
+     }
+    ],
+    "cell": "P5-s104",
+    "config_sha256": "b44895aa389cdbcb13512516c4ebada63dad9d1bcde196942696456dd309657d",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69685,
+      "sha256": "77ffce3f3492cfec4a06a9a5ac334460de6188391afeb05c3b9130ca10daa58e"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "4af3a3cd671298977b4574b1637caec209c25457811f2f6d857df0abf025add9"
+     },
+     "trace.jsonl": {
+      "bytes": 5532545,
+      "sha256": "570d8b1a5ad6aeb65ffe48bae07c7e1155841f3c37d2ba0148a7b51f351bf968"
+     }
+    },
+    "group": "path",
+    "is_simulated": true,
+    "kind": "P5",
+    "path": "raw/equipment/P5-s104",
+    "seed": 104,
+    "type": "delay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_at_end": 7.5,
+       "trace_rows_modified": 129
+      },
+      "end_ts": "2026-01-05T00:04:10.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 HTR_PV(SVID 1004) 값이 2026-01-05T00:01:40.000Z부터 초당 +0.05 degC씩 점진 변화(드리프트) — 수집 경로는 정상",
+      "params": {
+       "slope_per_s": 0.05,
+       "unit": "degC"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "svid": 1004,
+      "time_basis": "event_ts",
+      "type": "drift"
+     }
+    ],
+    "cell": "V1-s201",
+    "config_sha256": "3ca2642b64378ebf920e1299ab882ea0a7e4b9b4c48cdac7d85c2a85b09a7e6b",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "dbc5d68483ceacbbb689bcbeed95ca85729ef5711c629804b97fbda1b4c3167d"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "e7ba70715f2412fff39c6f916fa6e23b926dca8e2a498483a797fac200e3c051"
+     },
+     "trace.jsonl": {
+      "bytes": 5532634,
+      "sha256": "01619d8635057e78878b4a7a9db121db5b8bc45ff22178ba4462286ffa0b9fb8"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V1",
+    "path": "raw/equipment/V1-s201",
+    "seed": 201,
+    "type": "drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_at_end": 7.5,
+       "trace_rows_modified": 128
+      },
+      "end_ts": "2026-01-05T00:04:30.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07 HTR_PV(SVID 1004) 값이 2026-01-05T00:02:00.000Z부터 초당 +0.05 degC씩 점진 변화(드리프트) — 수집 경로는 정상",
+      "params": {
+       "slope_per_s": 0.05,
+       "unit": "degC"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "svid": 1004,
+      "time_basis": "event_ts",
+      "type": "drift"
+     }
+    ],
+    "cell": "V1-s202",
+    "config_sha256": "9389de042ee8084a490d8af5814f10e4655f65e6bae5ec55ea63773418bd4866",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "fc044c73a66cdc6249ff51516ec3e9e2a625440be3916ebd90184c44eccf3bc7"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "c2fc7d4c660f7f2b81161ee43b0dbfc033afcb724814edcfb6f4c2b8000f888d"
+     },
+     "trace.jsonl": {
+      "bytes": 5532665,
+      "sha256": "60f36e5bcaa32c7805109283924da76aef952f4ac1574d47969a40d0b4fe775f"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V1",
+    "path": "raw/equipment/V1-s202",
+    "seed": 202,
+    "type": "drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_at_end": 7.5,
+       "trace_rows_modified": 126
+      },
+      "end_ts": "2026-01-05T00:04:50.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 HTR_PV(SVID 1004) 값이 2026-01-05T00:02:20.000Z부터 초당 +0.05 degC씩 점진 변화(드리프트) — 수집 경로는 정상",
+      "params": {
+       "slope_per_s": 0.05,
+       "unit": "degC"
+      },
+      "start_ts": "2026-01-05T00:02:20.000Z",
+      "svid": 1004,
+      "time_basis": "event_ts",
+      "type": "drift"
+     }
+    ],
+    "cell": "V1-s203",
+    "config_sha256": "7fe7c41ca3ae2e010884f59d8cfdf741abd36ab8db764a91b963a27266340eb1",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "4512a369639b8ae58de3f032065d6d942a8443b2b5818ad292abfaae3f3e16af"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "42b32af32dbd531068dde07737cd5c10de09127b1d1270f1a6cbded34f537946"
+     },
+     "trace.jsonl": {
+      "bytes": 5532571,
+      "sha256": "303dcc91d85c89143f813e35420ea9718d02fc2dce3c2676fbc4c1ceebef7812"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V1",
+    "path": "raw/equipment/V1-s203",
+    "seed": 203,
+    "type": "drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "trace_rows_modified": 8
+      },
+      "end_ts": "2026-01-05T00:02:15.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 CH-A 웨이퍼 LOT-03-0001-W09 한 장에서만 HF_VRMS(SVID 1001) 값이 -5 V 어긋남(Wafer Sliding 같은 단발 공정 이상) — 앞뒤 웨이퍼의 추세와 수집 경로는 정상",
+      "params": {
+       "chamber_id": "CH-A",
+       "offset": -5.0,
+       "step_ids": [
+        "DEP"
+       ],
+       "unit": "V",
+       "wafer_id": "LOT-03-0001-W09"
+      },
+      "start_ts": "2026-01-05T00:02:07.000Z",
+      "svid": 1001,
+      "time_basis": "event_ts",
+      "type": "step_shift"
+     }
+    ],
+    "cell": "V2-s201",
+    "config_sha256": "7d89c9a733ec89497410119087ecb5d2bbdcebec672b3b2524c3aaf2c620a41c",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "cc829b5a3ae557156506b24d6a503f40f12cac0506b2cff067a637ce2baedf3b"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "ef9a993a1a4e00870546bb94837b1e22595c67a4caa1e8326bd02ca9e960cb00"
+     },
+     "trace.jsonl": {
+      "bytes": 5532634,
+      "sha256": "0b4377267bdb830b1ad13c12bdc0ac9a15dabec6800a0fb9fcc48d5996bbcd62"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V2",
+    "path": "raw/equipment/V2-s201",
+    "seed": 201,
+    "type": "step_shift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "trace_rows_modified": 8
+      },
+      "end_ts": "2026-01-05T00:02:26.500Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07 CH-A 웨이퍼 LOT-07-0001-W10 한 장에서만 HF_VRMS(SVID 1001) 값이 -5 V 어긋남(Wafer Sliding 같은 단발 공정 이상) — 앞뒤 웨이퍼의 추세와 수집 경로는 정상",
+      "params": {
+       "chamber_id": "CH-A",
+       "offset": -5.0,
+       "step_ids": [
+        "DEP"
+       ],
+       "unit": "V",
+       "wafer_id": "LOT-07-0001-W10"
+      },
+      "start_ts": "2026-01-05T00:02:18.500Z",
+      "svid": 1001,
+      "time_basis": "event_ts",
+      "type": "step_shift"
+     }
+    ],
+    "cell": "V2-s202",
+    "config_sha256": "74e3bb5730077abcd134153cc69cd3615b664ba09cdca6732ec705a6971fb138",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "6df0fa25e9611be40e49d71f66509ada94ed358ba3fa6d4fe7d036e9b51a1110"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "da8cf12f18d8c85b84c019ac6f7743600d87f84816eb58eab89bbde10a869f9f"
+     },
+     "trace.jsonl": {
+      "bytes": 5532665,
+      "sha256": "aeea8c327747ccd5b43bcef7f56ec035167e5f31838867403fac6118fcb3bade"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V2",
+    "path": "raw/equipment/V2-s202",
+    "seed": 202,
+    "type": "step_shift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "trace_rows_modified": 8
+      },
+      "end_ts": "2026-01-05T00:03:25.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 CH-A 웨이퍼 LOT-03-0001-W11 한 장에서만 HF_VRMS(SVID 1001) 값이 -5 V 어긋남(Wafer Sliding 같은 단발 공정 이상) — 앞뒤 웨이퍼의 추세와 수집 경로는 정상",
+      "params": {
+       "chamber_id": "CH-A",
+       "offset": -5.0,
+       "step_ids": [
+        "DEP"
+       ],
+       "unit": "V",
+       "wafer_id": "LOT-03-0001-W11"
+      },
+      "start_ts": "2026-01-05T00:03:17.000Z",
+      "svid": 1001,
+      "time_basis": "event_ts",
+      "type": "step_shift"
+     }
+    ],
+    "cell": "V2-s203",
+    "config_sha256": "431ebc6abd4048aa9df8f72a51850a2f360b6920df16dcc0edb7e9b1a97b6510",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "4f19ae8b383cd75ddfbd85109e0492e1879c9bcbfa07657a133648ddf745909c"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "f2e7761497427ff750d9d8ae7b670a5e38c986aabffda9ba4f94b7b4f442d510"
+     },
+     "trace.jsonl": {
+      "bytes": 5532571,
+      "sha256": "99ecf8582cf0256d65a91d0c4b110627b0c6318b1a03672332d25b9d3d1152c8"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V2",
+    "path": "raw/equipment/V2-s203",
+    "seed": 203,
+    "type": "step_shift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "sensor",
+      "effects": {
+       "gain_at_end": 0.5488,
+       "trace_rows_modified": 167
+      },
+      "end_ts": "2026-01-05T00:05:00.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 SPOES_N367(SVID 9701) 측정 이득이 2026-01-05T00:01:40.000Z부터 곱으로 줄어듦(창 오염 같은 센서 이상) — 모든 값이 같은 비율로 작아지고 공정·수집 경로는 정상. 두 파장 비율로 확인, 창 교체로 회복",
+      "params": {
+       "decay_per_s": 0.003,
+       "unit": "count"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "svid": 9701,
+      "time_basis": "event_ts",
+      "type": "gain_decay"
+     }
+    ],
+    "cell": "V3-s201",
+    "config_sha256": "4521b84326d693e162f94ac958e12ed4787c6d54898c88d0b0733874c6290883",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "3dc36972fef7179f7ac9515bb4294d2f2f662e5ad180b5a70b715e1df6f19751"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "b722465fca249e8bb60fe2de8a75c9fc955235ed33b8a2532f4a72d516631026"
+     },
+     "trace.jsonl": {
+      "bytes": 5532636,
+      "sha256": "9a0804fde640fd190115059a8fffc0a487d6d57d706d11742cd8974652ff3ca1"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V3",
+    "path": "raw/equipment/V3-s201",
+    "seed": 201,
+    "type": "gain_decay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "sensor",
+      "effects": {
+       "gain_at_end": 0.5488,
+       "trace_rows_modified": 169
+      },
+      "end_ts": "2026-01-05T00:05:20.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07 SPOES_N367(SVID 9701) 측정 이득이 2026-01-05T00:02:00.000Z부터 곱으로 줄어듦(창 오염 같은 센서 이상) — 모든 값이 같은 비율로 작아지고 공정·수집 경로는 정상. 두 파장 비율로 확인, 창 교체로 회복",
+      "params": {
+       "decay_per_s": 0.003,
+       "unit": "count"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "svid": 9701,
+      "time_basis": "event_ts",
+      "type": "gain_decay"
+     }
+    ],
+    "cell": "V3-s202",
+    "config_sha256": "0256b463bb2dc25789ef91f488dbc6ea0b12b523c9940fe7171b4bb4c45811d4",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "27edfda30bdedae3dca64d75e72970e9c44426eed543cc59d619ea386dc4e0ce"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "bee8d32e2ac94d217561d3afc683002bf2c72241a82c54912d1a6b695b19df92"
+     },
+     "trace.jsonl": {
+      "bytes": 5532668,
+      "sha256": "853c43671eb1006bd7184b8f2a9d58b4a9e3dfe8847821c57a00657d37378642"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V3",
+    "path": "raw/equipment/V3-s202",
+    "seed": 202,
+    "type": "gain_decay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "sensor",
+      "effects": {
+       "gain_at_end": 0.5488,
+       "trace_rows_modified": 167
+      },
+      "end_ts": "2026-01-05T00:05:40.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 SPOES_N367(SVID 9701) 측정 이득이 2026-01-05T00:02:20.000Z부터 곱으로 줄어듦(창 오염 같은 센서 이상) — 모든 값이 같은 비율로 작아지고 공정·수집 경로는 정상. 두 파장 비율로 확인, 창 교체로 회복",
+      "params": {
+       "decay_per_s": 0.003,
+       "unit": "count"
+      },
+      "start_ts": "2026-01-05T00:02:20.000Z",
+      "svid": 9701,
+      "time_basis": "event_ts",
+      "type": "gain_decay"
+     }
+    ],
+    "cell": "V3-s203",
+    "config_sha256": "f50ed182e09234dd94cd944eb78675325178daa1d892afb5c2f2e328e5721e65",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "11e920686d3a41b9f87ac5343cd02fbfcdcce62981e6603cd2b544870cd75d9e"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "dd8484c46d5689de458d3f7e0351df921224088269b55976d5fb4e672cd48b00"
+     },
+     "trace.jsonl": {
+      "bytes": 5532563,
+      "sha256": "d1fa268c0fb27dd2c88ba7188af2a7204cfba3c92fcb39043dc2029bcdfa01e1"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V3",
+    "path": "raw/equipment/V3-s203",
+    "seed": 203,
+    "type": "gain_decay",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_pct_at_end": 15.0,
+       "trace_rows_modified": 85
+      },
+      "end_ts": "2026-01-05T00:04:10.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 NH3_FLOW(SVID 2001) 가스 유량 실측이 2026-01-05T00:01:40.000Z부터 설정값에서 초당 +0.1%씩 벗어남(MFC 드리프트) — 가스를 흘리는 단계에서만 보이고 수집 경로는 정상",
+      "params": {
+       "slope_pct_per_s": 0.1,
+       "unit": "sccm"
+      },
+      "start_ts": "2026-01-05T00:01:40.000Z",
+      "svid": 2001,
+      "time_basis": "event_ts",
+      "type": "mfc_drift"
+     }
+    ],
+    "cell": "V4-s201",
+    "config_sha256": "b143301f6a540b4d80f687c0e0af90eefabe6241ea0b10737ee1c05b648b87f5",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69686,
+      "sha256": "b41b2d9149d2d67783c80d27bd6e37a10a8a35c6f550ad133f72bba36c5769bb"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "729728b05873d186dc80850dc037eb833c2dee7d8eddc21c8b3f08d32880459f"
+     },
+     "trace.jsonl": {
+      "bytes": 5532634,
+      "sha256": "30693c7e66ec6bd8f2c2619761fb34014b673787bac69b727dbd6747a45bd2fa"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V4",
+    "path": "raw/equipment/V4-s201",
+    "seed": 201,
+    "type": "mfc_drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_pct_at_end": 15.0,
+       "trace_rows_modified": 84
+      },
+      "end_ts": "2026-01-05T00:04:30.000Z",
+      "equipment_id": "EQP-07",
+      "expected_diagnosis": "EQP-07 NH3_FLOW(SVID 2001) 가스 유량 실측이 2026-01-05T00:02:00.000Z부터 설정값에서 초당 +0.1%씩 벗어남(MFC 드리프트) — 가스를 흘리는 단계에서만 보이고 수집 경로는 정상",
+      "params": {
+       "slope_pct_per_s": 0.1,
+       "unit": "sccm"
+      },
+      "start_ts": "2026-01-05T00:02:00.000Z",
+      "svid": 2001,
+      "time_basis": "event_ts",
+      "type": "mfc_drift"
+     }
+    ],
+    "cell": "V4-s202",
+    "config_sha256": "79dee2d67c0ce07cdaa5280d5fecb9e85b32e34d88ad40419f37fc014c0a1b7e",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "ad854b2c77b96b108e50e80bcf556b86b08bf6039efe081588f65615cae6cc2f"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "7337196853e1c65121e9d5a19e5508d7b52c2b51e8c820173464546d4b36d6ac"
+     },
+     "trace.jsonl": {
+      "bytes": 5532665,
+      "sha256": "6ff8bc1a0cb0504f79fbe0e34b4c9b8b04ebaa8bcb31109d76372d98c0674e2f"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V4",
+    "path": "raw/equipment/V4-s202",
+    "seed": 202,
+    "type": "mfc_drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [
+     {
+      "anomaly_id": "A01",
+      "category": "process",
+      "effects": {
+       "offset_pct_at_end": 15.0,
+       "trace_rows_modified": 85
+      },
+      "end_ts": "2026-01-05T00:04:50.000Z",
+      "equipment_id": "EQP-03",
+      "expected_diagnosis": "EQP-03 NH3_FLOW(SVID 2001) 가스 유량 실측이 2026-01-05T00:02:20.000Z부터 설정값에서 초당 +0.1%씩 벗어남(MFC 드리프트) — 가스를 흘리는 단계에서만 보이고 수집 경로는 정상",
+      "params": {
+       "slope_pct_per_s": 0.1,
+       "unit": "sccm"
+      },
+      "start_ts": "2026-01-05T00:02:20.000Z",
+      "svid": 2001,
+      "time_basis": "event_ts",
+      "type": "mfc_drift"
+     }
+    ],
+    "cell": "V4-s203",
+    "config_sha256": "9751ac51b44dacaeeb689c5ccb049b090139921ebe35e3d363c1187c773ccdfc",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "c4065ea6a18d6b72f203909f6a4939ca154991a4c4d7cced7781dc6f020aadbb"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "408f683711649dd9cc51804a7d687e02f7b3a4a57d75964e7866255432951eb2"
+     },
+     "trace.jsonl": {
+      "bytes": 5532571,
+      "sha256": "54b63b35d3fae94674187f843d8f54a9b062461ed6a1009cd51b8c5a605ad0a5"
+     }
+    },
+    "group": "value",
+    "is_simulated": true,
+    "kind": "V4",
+    "path": "raw/equipment/V4-s203",
+    "seed": 203,
+    "type": "mfc_drift",
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [],
+    "cell": "N0-s301",
+    "config_sha256": "55a93651bdb2f0943be434759a1618bddd01298e77a9e48bdff25938ff16fcc4",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69684,
+      "sha256": "952bac871c785d9237084a2de1ed6d156f70ee3e54c6d8e58fb12b579d238cbb"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "3dc2cca32a05b98297b3330b3efc7a81da597d4815f333a4cb8082f4aebc3207"
+     },
+     "trace.jsonl": {
+      "bytes": 5532605,
+      "sha256": "bdd6c258e201a4888a437080339ac837f6233e2f2982161f6c7e234e30d57419"
+     }
+    },
+    "group": "normal",
+    "is_simulated": true,
+    "kind": "N0",
+    "path": "raw/equipment/N0-s301",
+    "seed": 301,
+    "type": null,
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [],
+    "cell": "N0-s302",
+    "config_sha256": "c8353d760bc76e31d5540468940620bd7c05b4cc29777874a3bd7bb8d0564b7b",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69683,
+      "sha256": "fc9f69b46cd9047cc7275793b30a6f03ac92b9978cf5ca4c7f3711f647238394"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "f217e99ff7a71f99481a624e16ffac2489f26469e9366d05971f07fc23eaaec7"
+     },
+     "trace.jsonl": {
+      "bytes": 5532636,
+      "sha256": "fac41dccabc82e7b90cfbbbd0f574276a99131084e7e9e13498a33c7353ac363"
+     }
+    },
+    "group": "normal",
+    "is_simulated": true,
+    "kind": "N0",
+    "path": "raw/equipment/N0-s302",
+    "seed": 302,
+    "type": null,
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [],
+    "cell": "N0-s303",
+    "config_sha256": "be6d16d63d534df2edca6cc9d096c480f7636ca6d94b0485073edc14276f4001",
+    "equipment_id": "EQP-03",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69685,
+      "sha256": "4aba2100cdb90509babc346c48dbf8a8b3384d8c971300caae950473d93476df"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "9e49fb777f941cf75c872ad77b7b108dc13e0f5082de322cbff5714d153713a4"
+     },
+     "trace.jsonl": {
+      "bytes": 5532612,
+      "sha256": "d965a2e0f92e4a84e402137ac6d89fc77579ec59808a6b94576afb8969681658"
+     }
+    },
+    "group": "normal",
+    "is_simulated": true,
+    "kind": "N0",
+    "path": "raw/equipment/N0-s303",
+    "seed": 303,
+    "type": null,
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   },
+   {
+    "anomalies": [],
+    "cell": "N0-s304",
+    "config_sha256": "57532cfaa086c1da6b50e2545ee42924ae2c4162a3ebd65b603a119c548c53c6",
+    "equipment_id": "EQP-07",
+    "files": {
+     "events.jsonl": {
+      "bytes": 69683,
+      "sha256": "566ee9ba4daa27127351a700301225d2b778f929cfe689562ff2637468917bce"
+     },
+     "heartbeat.jsonl": {
+      "bytes": 219924,
+      "sha256": "7c549ce7a4d6ceab00194b829c09de8decfaac5c397f2c498c33ed99f282428c"
+     },
+     "trace.jsonl": {
+      "bytes": 5532675,
+      "sha256": "cc9669e01dcb5c3f63b7d044fff291be1022b73fc16d52aebada32fc65cdc61e"
+     }
+    },
+    "group": "normal",
+    "is_simulated": true,
+    "kind": "N0",
+    "path": "raw/equipment/N0-s304",
+    "seed": 304,
+    "type": null,
+    "validate": {
+     "rc": 0,
+     "tail": "계약 v0.2 검사 통과: 8169건, collect_id 중복 0 (레코드 버전: v0.2 8168건)"
+    }
+   }
+  ],
+  "scale": "large",
+  "seeds": {
+   "normal": [
+    301,
+    302,
+    303,
+    304
+   ],
+   "path": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "value": [
+    201,
+    202,
+    203
+   ]
+  },
+  "simulator": "1주차/app/services/fmc-simulator",
+  "simulator_contract": "v0.2",
+  "validate_violations": 0
+ },
+ "is_simulated": true,
+ "schema": "fmc-raw-manifest/1"
+}

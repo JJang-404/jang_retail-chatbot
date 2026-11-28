@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-02",
+  "path": "/path-map",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 2,
+  "by_state": {
+    "comm": 1,
+    "delayed": 1
+  },
+  "checked": 12,
+  "bad": []
+}

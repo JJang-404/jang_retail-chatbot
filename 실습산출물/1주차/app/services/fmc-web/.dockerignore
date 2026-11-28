@@ -1,0 +1,17 @@
+# 출처: 실습산출물/1주차/app/services/web/.dockerignore (리테일, J-6 복사 — 내용 그대로)
+# web 이미지 빌드 컨텍스트에서 뺄 것 — 이미지 안에서 npm ci 로 다시 설치·빌드한다
+node_modules
+dist
+coverage
+test-results
+playwright-report
+# 로컬 환경 파일(.env.development 의 VITE_MOCK=true 가 섞이지 않게) — 운영 값은 Dockerfile ARG 로만
+.env
+.env.*
+# 편집기·OS 파일
+.DS_Store
+.vscode
+.idea
+*.log
+Dockerfile
+.dockerignore

@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-05-raw",
+  "path": "/data",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 0,
+  "by_state": {
+    "comm": 0,
+    "delayed": 0
+  },
+  "checked": 0,
+  "bad": []
+}

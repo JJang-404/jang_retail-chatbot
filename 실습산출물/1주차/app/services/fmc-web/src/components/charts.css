@@ -1,0 +1,34 @@
+/*
+ * 그래프 공통 모양 — ISA-101 회색: 축·눈금 회색, 값 선 진회색, 기준선 ±3σ 띠 연회색, 이탈 점만 적색(--bad).
+ * 네이비(--comm)은 수집 문제만 뜻하므로 그래프에 쓰지 않는다. 글자 13px(--fs-foot) 이상, 숫자 tabular-nums.
+ */
+.chart { display: block; width: 100%; overflow: visible; font-variant-numeric: tabular-nums; }
+.chart .axis { stroke: var(--line); stroke-width: 1; }
+.chart .grid { stroke: var(--line-soft); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font-size: var(--fs-foot); }
+.chart .ylab { fill: var(--muted); font-size: var(--fs-foot); }
+.chart .band { fill: var(--line-soft); opacity: 0.55; stroke: none; }
+.chart .mean { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.chart .limit { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .series { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.chart .overlay { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 2 3; }
+.chart .pt { fill: var(--ink); }
+.chart .pt.sel { fill: none; stroke: var(--ink); stroke-width: 2; }
+.chart .flag { fill: var(--bad); stroke: var(--panel); stroke-width: 1; }
+.chart .flag-ring { fill: none; stroke: var(--bad); stroke-width: 1.5; }
+.chart .step { fill: var(--bg); opacity: 0.6; }
+.chart .step.odd { fill: transparent; }
+.chart .step-lab { fill: var(--muted); font-size: var(--fs-foot); font-weight: 600; }
+.chart .excl { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.chart .fill { fill: var(--panel); stroke: var(--ink); stroke-width: 1.3; }
+.chart .raw { fill: var(--muted); }
+.chart .hit { fill: transparent; cursor: pointer; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-meta); color: var(--muted); }
+.legend-row .sw { display: inline-block; width: 18px; height: 10px; vertical-align: middle; margin-right: 4px; }
+.legend-row .sw.band { background: var(--line-soft); }
+.legend-row .sw.mean { border-top: 2px dashed var(--muted); height: 0; }
+.legend-row .sw.ov { border-top: 2px dotted var(--muted); height: 0; }
+.legend-row .sw.flag { width: 10px; height: 10px; background: var(--bad); }
+.legend-row .sw.excl { width: auto; height: auto; vertical-align: baseline; }
+.legend-row .sw.excl::before { content: '×'; color: var(--muted); font-weight: 600; }
+.legend-row .sw.fill { width: 9px; height: 9px; border: 1.5px solid var(--ink); }

@@ -1,0 +1,256 @@
+{
+  "_comment": "W1-P4-03 · 프로토콜 문서 검색 평가셋 20문항. 질문과 정답은 app/data/seed/protocol_corpus.json(W1-P3-02, 공개 자료 자체 요약·강의 자료 0건)의 청크에서만 만들었다. gold_chunk_ids = 답이 들어 있는 청크(하나라도 상위 5개에 있으면 적중), gold_doc_ids = 그 청크의 문서, gold_msg_id = 답의 메시지 번호(질의에 번호가 없는 문항은 null 또는 답 속 번호). 지표: Recall@5 = 문항별 |gold_chunk_ids ∩ top5| / |gold_chunk_ids| 평균, Hit@5 = gold 중 하나라도 top5 에 있는 문항 비율. 실행: services/retrieval-service/scripts/eval_recall.py. FMC-NFR-05 목표 0.8은 가정(기준선 측정).",
+  "version": "2026-11-27",
+  "corpus": "app/data/seed/protocol_corpus.json",
+  "k": 5,
+  "items": [
+    {
+      "id": "Q01",
+      "query": "S6F11이 뭐예요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-CE#c3"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-CE"
+      ],
+      "gold_msg_id": "S6F11",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q02",
+      "query": "S6F11 이벤트 보고가 안 올 때 뭘 점검해야 해?",
+      "gold_chunk_ids": [
+        "PUB-PDF-CE#c4"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-CE"
+      ],
+      "gold_msg_id": "S6F11",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q03",
+      "query": "S1F3 메시지로 무엇을 조회하나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S1F3",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q04",
+      "query": "S2F23으로 트레이스를 정의할 때 무엇을 지정해?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-IA-MSG",
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S2F23",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q05",
+      "query": "S6F1 트레이스 보고는 언제 오나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-IA-MSG",
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S6F1",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q06",
+      "query": "S5F1 알람 보고는 무슨 메시지야?",
+      "gold_chunk_ids": [
+        "PUB-CMF-ALARM#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-CMF-ALARM"
+      ],
+      "gold_msg_id": "S5F1",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q07",
+      "query": "S2F33과 S2F35는 각각 무엇을 하나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-CE#c2"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-CE"
+      ],
+      "gold_msg_id": "S2F33",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q08",
+      "query": "S2F43은 어디에 쓰는 메시지야?",
+      "gold_chunk_ids": [
+        "PUB-PDF-SPOOL#c2"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-SPOOL"
+      ],
+      "gold_msg_id": "S2F43",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q09",
+      "query": "S1F1 응답에는 어떤 정보가 들어 있나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c2",
+        "PUB-IA-MSG#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-IA-MSG",
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S1F1",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q10",
+      "query": "S1F11은 무엇을 물어보는 메시지인가요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c1",
+        "PUB-IA-MSG#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-IA-MSG",
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S1F11",
+      "has_msg_id_in_query": true
+    },
+    {
+      "id": "Q11",
+      "query": "설비 시각은 어떤 메시지로 묻고 맞추나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-POLL#c2"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-POLL"
+      ],
+      "gold_msg_id": "S2F31",
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q12",
+      "query": "HSMS 메시지 헤더는 몇 바이트이고 무엇이 들어 있어?",
+      "gold_chunk_ids": [
+        "PUB-SECSGEM-MSG#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-SECSGEM-MSG"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q13",
+      "query": "Linktest 요청과 응답의 SType 값은?",
+      "gold_chunk_ids": [
+        "PUB-SECSGEM-MSG#c2"
+      ],
+      "gold_doc_ids": [
+        "PUB-SECSGEM-MSG"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q14",
+      "query": "통신 장애 동안 메시지를 쌓아 두는 스풀링이란?",
+      "gold_chunk_ids": [
+        "PUB-PDF-SPOOL#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-SPOOL"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q15",
+      "query": "GEM 알람 상태는 몇 가지인가요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-ALARM#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-ALARM"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q16",
+      "query": "GEM 제어 상태는 어떤 단계로 나뉘나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-E30#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-E30"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q17",
+      "query": "설비 컴퓨터 시계는 어떤 표준으로 맞추나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-E148#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-E148"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q18",
+      "query": "HSMS-SS는 무엇인가요?",
+      "gold_chunk_ids": [
+        "PUB-WIKI-HSMS#c2"
+      ],
+      "gold_doc_ids": [
+        "PUB-WIKI-HSMS"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q19",
+      "query": "수집 이벤트 번호 CEID란 무엇인가요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-CE#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-CE"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    },
+    {
+      "id": "Q20",
+      "query": "SECS-II 메시지 이름은 stream과 function으로 어떻게 붙이나요?",
+      "gold_chunk_ids": [
+        "PUB-PDF-E5#c1"
+      ],
+      "gold_doc_ids": [
+        "PUB-PDF-E5"
+      ],
+      "gold_msg_id": null,
+      "has_msg_id_in_query": false
+    }
+  ]
+}

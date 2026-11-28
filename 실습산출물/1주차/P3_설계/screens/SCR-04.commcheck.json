@@ -1,0 +1,12 @@
+{
+  "screen": "SCR-04",
+  "path": "/history",
+  "rule": "무채색 = max(R,G,B) - min(R,G,B) <= 24 (회색·흰색·검정), 투명 제외",
+  "roots": 1,
+  "by_state": {
+    "comm": 0,
+    "delayed": 1
+  },
+  "checked": 29,
+  "bad": []
+}

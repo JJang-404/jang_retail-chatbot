@@ -1,0 +1,268 @@
+{
+  "normal@828": {
+    "diagram_px": {
+      "w": 800,
+      "h": 520
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 64,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "히터 출력",
+        "px": 13
+      }
+    ],
+    "comm_roots": 0,
+    "comm_checked": 0,
+    "comm_achromatic": [],
+    "flows": [
+      "sih4",
+      "nh3",
+      "n2",
+      "man-top",
+      "man-bot",
+      "inlet",
+      "plenum",
+      "exhaust",
+      "out"
+    ],
+    "plasma_hatch": true,
+    "red_tags": [],
+    "missing_tags": 0,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  },
+  "anomaly@828": {
+    "diagram_px": {
+      "w": 800,
+      "h": 520
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 65,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "히터 출력",
+        "px": 13
+      }
+    ],
+    "comm_roots": 0,
+    "comm_checked": 0,
+    "comm_achromatic": [],
+    "flows": [
+      "sih4",
+      "nh3",
+      "n2",
+      "man-top",
+      "man-bot",
+      "inlet",
+      "plenum",
+      "exhaust",
+      "out"
+    ],
+    "plasma_hatch": true,
+    "red_tags": [
+      "9701"
+    ],
+    "missing_tags": 0,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  },
+  "down@828": {
+    "diagram_px": {
+      "w": 800,
+      "h": 520
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 75,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "미수신 · 마지막 값",
+        "px": 13
+      }
+    ],
+    "comm_roots": 15,
+    "comm_checked": 124,
+    "comm_achromatic": [],
+    "flows": [],
+    "plasma_hatch": false,
+    "red_tags": [],
+    "missing_tags": 11,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  },
+  "normal@668": {
+    "diagram_px": {
+      "w": 640,
+      "h": 416
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 64,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "히터 출력",
+        "px": 13
+      }
+    ],
+    "comm_roots": 0,
+    "comm_checked": 0,
+    "comm_achromatic": [],
+    "flows": [
+      "sih4",
+      "nh3",
+      "n2",
+      "man-top",
+      "man-bot",
+      "inlet",
+      "plenum",
+      "exhaust",
+      "out"
+    ],
+    "plasma_hatch": true,
+    "red_tags": [],
+    "missing_tags": 0,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  },
+  "anomaly@668": {
+    "diagram_px": {
+      "w": 640,
+      "h": 416
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 65,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "히터 출력",
+        "px": 13
+      }
+    ],
+    "comm_roots": 0,
+    "comm_checked": 0,
+    "comm_achromatic": [],
+    "flows": [
+      "sih4",
+      "nh3",
+      "n2",
+      "man-top",
+      "man-bot",
+      "inlet",
+      "plenum",
+      "exhaust",
+      "out"
+    ],
+    "plasma_hatch": true,
+    "red_tags": [
+      "9701"
+    ],
+    "missing_tags": 0,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  },
+  "down@668": {
+    "diagram_px": {
+      "w": 640,
+      "h": 416
+    },
+    "tags": 11,
+    "tag_value_px": [
+      16
+    ],
+    "tag_overlaps": [],
+    "tags_outside": [],
+    "min_text_px": 13,
+    "text_nodes": 75,
+    "smallest": [
+      {
+        "text": "히터 온도 TC",
+        "px": 13
+      },
+      {
+        "text": "℃",
+        "px": 13
+      },
+      {
+        "text": "미수신 · 마지막 값",
+        "px": 13
+      }
+    ],
+    "comm_roots": 15,
+    "comm_checked": 124,
+    "comm_achromatic": [],
+    "flows": [],
+    "plasma_hatch": false,
+    "red_tags": [],
+    "missing_tags": 11,
+    "click_emits": "선택 SVID: 1003",
+    "errors": []
+  }
+}

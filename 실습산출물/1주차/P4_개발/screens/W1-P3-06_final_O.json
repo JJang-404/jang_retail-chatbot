@@ -1,0 +1,213 @@
+{
+  "started": "2026-11-27T15:39:49.247Z",
+  "live": "http://127.0.0.1:5183",
+  "api": "http://127.0.0.1:18080",
+  "question": "3번 설비 데이터가 안 와요",
+  "steps": [
+    "02",
+    "03",
+    "04"
+  ],
+  "screens": {
+    "02_A06_EQP05": {
+      "png": "W1-P3-06_final_02_A06_EQP05.png",
+      "at": "2026-11-27T15:40:22.169Z",
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1344,
+        "scroll_y": 0
+      },
+      "header_line_state": "장비 이상 1대",
+      "diagram": {
+        "top": 384,
+        "bottom": 774,
+        "left": 434,
+        "width": 600
+      },
+      "trend": {
+        "top": 816,
+        "bottom": 1006,
+        "left": 434,
+        "width": 662
+      },
+      "tags": {
+        "count": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [
+          "9701"
+        ],
+        "comm": 0,
+        "eq_state": "anomaly"
+      },
+      "diagram_source": "snapshot",
+      "diagram_source_text": "센서 값 00:40:21 기준",
+      "text": {
+        "text_nodes": 265,
+        "min_font_px": 13,
+        "min_contrast": 5,
+        "under_13px": [],
+        "under_4_5": []
+      },
+      "marks": {
+        "row_red": 27.7,
+        "banner": 27.7,
+        "header_red": 27.7,
+        "diagram_red": 27.7
+      }
+    },
+    "03_A06_diagram": {
+      "png": "W1-P3-06_final_03_A06_diagram.png",
+      "at": "2026-11-27T15:40:22.858Z",
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1344,
+        "scroll_y": 306
+      },
+      "header_line_state": "장비 이상 1대",
+      "diagram": {
+        "top": 78,
+        "bottom": 468,
+        "left": 434,
+        "width": 600
+      },
+      "trend": {
+        "top": 510,
+        "bottom": 700,
+        "left": 434,
+        "width": 662
+      },
+      "tags": {
+        "count": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [
+          "9701"
+        ],
+        "comm": 0,
+        "eq_state": "anomaly"
+      },
+      "diagram_source": "snapshot",
+      "diagram_source_text": "센서 값 00:40:21 기준",
+      "text": {
+        "text_nodes": 262,
+        "min_font_px": 13,
+        "min_contrast": 5,
+        "under_13px": [],
+        "under_4_5": []
+      },
+      "marks": {
+        "row_red": 27.7,
+        "banner": 27.7,
+        "header_red": 27.7,
+        "diagram_red": 27.7,
+        "trend_red": 28.5
+      },
+      "trend_flagged": "2"
+    },
+    "04_LINK_EQP03": {
+      "png": "W1-P3-06_final_04_LINK_EQP03.png",
+      "at": "2026-11-27T15:41:32.039Z",
+      "doc": {
+        "scroll_w": 1440,
+        "client_w": 1440,
+        "scroll_h": 1376,
+        "scroll_y": 0
+      },
+      "header_line_state": "통신 끊김 1대",
+      "diagram": {
+        "top": 360,
+        "bottom": 750,
+        "left": 434,
+        "width": 600
+      },
+      "trend": {
+        "top": 826,
+        "bottom": 1016,
+        "left": 434,
+        "width": 662
+      },
+      "tags": {
+        "count": 11,
+        "overlaps": 0,
+        "outside": 0,
+        "bad": [],
+        "comm": 11,
+        "eq_state": "down"
+      },
+      "diagram_source": "snapshot",
+      "diagram_source_text": "센서 값 00:41:29 기준",
+      "text": {
+        "text_nodes": 257,
+        "min_font_px": 13,
+        "min_contrast": 5.16,
+        "under_13px": [],
+        "under_4_5": []
+      },
+      "marks": {
+        "row_teal_first": 14.8,
+        "hop_unknown_scr01": 14.8,
+        "diag_kst": 14.8,
+        "row_down": 29.8,
+        "diagram_down": 29.8,
+        "diag_down": 29.8
+      },
+      "diagnosis_text": [
+        "EQP-03 통신 끊김 · LINK-03 · 00:41:13부터장비 EQP-03구간 LINK-03(통신)경과 34초(기대 10초 × 3.4)마지막 수신 00:40:55미수신 웨이퍼 trace·heartbeat(LOT-03-261127153755 이후)담당 네트워크 담당조치 구간 확인EQP-03의 LINK-03(통신) 구간 끊김 의심(이 구간을 지나 오는 장비 신호 29초 없음). 마지막 수신 00:40:55(KST). 네트워크 담당 확인 필요.",
+        "EQP-03의 LINK-03(통신) 구간 끊김 의심(이 구간을 지나 오는 장비 신호 29초 없음). 마지막 수신 00:40:55(KST). 네트워크 담당 확인 필요."
+      ]
+    }
+  },
+  "timings": {
+    "A06_inject": {
+      "row_red": 27.7,
+      "banner": 27.7,
+      "header_red": 27.7,
+      "diagram_red": 27.7,
+      "trend_red": 28.5
+    },
+    "A06_clear": {
+      "row_normal": 38.5,
+      "banner_gone": 38.5,
+      "header_normal": 38.5
+    },
+    "LINK_inject": {
+      "row_teal_first": 14.8,
+      "hop_unknown_scr01": 14.8,
+      "diag_kst": 14.8,
+      "row_down": 29.8,
+      "diagram_down": 29.8,
+      "diag_down": 29.8
+    },
+    "LINK_clear": {
+      "flush_shown": 4.2,
+      "row_normal": 9.2,
+      "diagram_normal": 9.2,
+      "header_normal": 9.2
+    }
+  },
+  "server_timings": {
+    "A06_inject": {
+      "anomaly": 27.6
+    },
+    "A06_clear": {
+      "normal": 35.7
+    },
+    "LINK_inject": {
+      "delayed": 12.4,
+      "down": 28.1
+    },
+    "LINK_clear": {
+      "normal": 7.8
+    }
+  },
+  "console_errors": [],
+  "failures": [],
+  "demo_state_before": [],
+  "snapshot_endpoint_status": 200,
+  "A06_trend_flagged_before": 0,
+  "demo_state_after": [],
+  "finished": "2026-11-27T15:41:43.721Z"
+}

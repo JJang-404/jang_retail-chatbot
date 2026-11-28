@@ -1,0 +1,94 @@
+/*
+ * 통신 지연·끊김 표시 전용 색 — FMC-F008-AC1 "끊김은 네이비(파랑) 계열 점멸, 회색·흰색 0건"
+ *
+ * 2026-11-28 색 개정 3: 네이비 → 네이비 계열. 사용자 지정 팔레트 #516C8D · #304163 · #28385E (+ 연한 바탕 #C9D6E8 · #D9E5F5 · 글자 #D6E4F7).
+ *   네이비는 "수집 문제(지연·끊김)"만 뜻한다 — 현재 탭·주 버튼(진회색)이나 장비 이상(적색)에는 쓰지 않는다.
+ * 이 파일의 색은 모두 네이비 계열이다(회색·흰색·검정 금지). 검사: npm run check:colors
+ *   (색 값의 R·G·B 최대-최소 차가 24 이하이면 무채색으로 보고 실패, 색상 205°~235° 밖이면 실패)
+ * 시제품 E(app.css)는 끊김 알약 글자를 흰색으로 썼다 → 여기서는 연한 파랑 글자(--comm-on)로 바꿨다.
+ * 적용 규칙: 끊김·지연 상태 요소에 data-state="comm" / "delayed"를 단다.
+ *   지연 = 중간 네이비 점선 테두리 + 네이비 글자 + 아주 연한 파랑 바탕(점멸 없음)
+ *   끊김 = 진한 네이비 실선 테두리 + 진네이비 글자 + 연한 파랑 바탕, 지금 끊김 중인 표시(.blink)는 진네이비 바탕 + 점멸
+ *   화면(컴포넌트) 스타일이 회색 글자·테두리를 줘도 끊김 색이 이기도록 !important를 쓴다(이 파일만 예외).
+ * 점멸은 "지금 끊김 중"인 표시(.blink)에만 — 상단 상태, SCR-01 장비 행 상태, SCR-02 끊김 구간(애니메이션 1종).
+ *   확인(ack) 기능은 목업에 없다 → 끊김 상태가 계속되는 동안 점멸(조치 기록 API는 화면설계서 §5 S-7).
+ */
+:root {
+  --comm: #304163;        /* 끊김 테두리·선(글자에는 쓰지 않음) */
+  --comm-strong: #28385e; /* 점멸 표시 바탕(진네이비) */
+  --comm-on: #d6e4f7;     /* 진네이비 바탕 위 글자 — 흰색 대신 */
+  --comm-ink: #28385e;    /* 연한 파랑 바탕 위 글자 */
+  --comm-bg: #c9d6e8;     /* 끊김 요소 바탕(연한 파랑, #516C8D 계열 tint) */
+  --delay: #516c8d;       /* 지연 점선 테두리(끊김보다 한 단계 연함) */
+  --delay-ink: #304163;   /* 지연 글자 */
+  --delay-bg: #d9e5f5;    /* 지연 요소 바탕(아주 연한 파랑) */
+}
+
+@keyframes comm-blink { 50% { opacity: .55; } }
+
+/* 끊김 상태 요소 — 바탕·글자·테두리 모두 네이비 */
+[data-state="comm"] {
+  color: var(--comm-ink) !important;
+  background-color: var(--comm-bg) !important;
+  border-color: var(--comm) !important;
+}
+[data-state="comm"] * {
+  color: var(--comm-ink) !important;
+  border-color: var(--comm) !important;
+}
+[data-state="comm"] .em { color: var(--comm-ink) !important; font-weight: 600; }
+
+/* 지연 상태 요소 — 네이비 글자 + 아주 연한 파랑 바탕 */
+[data-state="delayed"] {
+  color: var(--delay-ink) !important;
+  background-color: var(--delay-bg) !important;
+  border-color: var(--delay) !important;
+}
+[data-state="delayed"] * {
+  color: var(--delay-ink) !important;
+  border-color: var(--delay) !important;
+}
+/* 지연은 점선 테두리(끊김 실선과 구분) — 테두리가 있는 표시 요소에만(표 행 tr에는 주지 않음) */
+.hop[data-state="delayed"], .lg[data-state="delayed"], .st[data-state="delayed"], .suspect[data-state="delayed"],
+.banner[data-state="delayed"], .tag[data-state="delayed"], [data-state="delayed"] .tag {
+  border-style: dashed !important;
+}
+
+/* 끊김 상태 글자(.tag.comm)는 어디에 있든(바깥이 정상 행이어도) 진네이비 바탕 + 연한 파랑 글자 */
+.tag.comm, .tag[data-state="comm"] {
+  color: var(--comm-on) !important;
+  background-color: var(--comm-strong) !important;
+  border-color: var(--comm-strong) !important;
+  font-weight: 600;
+}
+
+/* 끊김·지연 영역 안의 다른 상태 글자도 무채색 대신 그 영역 색 */
+[data-state="comm"] .tag:not(.comm) { background-color: var(--comm-bg) !important; }
+[data-state="delayed"] .tag { background-color: var(--delay-bg) !important; }
+
+/* 점멸 — 지금 끊김 중인 표시에만(.blink). 진네이비 바탕 + 연한 파랑 글자 */
+.blink[data-state="comm"], [data-state="comm"] .blink {
+  color: var(--comm-on) !important;
+  background-color: var(--comm-strong) !important;
+  border-color: var(--comm-strong) !important;
+  animation: comm-blink 1s steps(2, start) infinite;
+}
+.blink[data-state="comm"] *, [data-state="comm"] .blink * {
+  color: var(--comm-on) !important;
+}
+
+/* 경로 구간·배너·범례는 2px 실선 테두리(모서리 없음) */
+.hop[data-state="comm"], .banner[data-state="comm"], .lg[data-state="comm"] {
+  border-width: 2px !important;
+  border-style: solid !important;
+}
+
+/* 장비 그림(SVG) 안의 끊김 표시 — 화면 스타일(.schem .sval 등)보다 우선. 선은 점선(점멸 없음) */
+svg .comm-line { stroke: var(--comm) !important; stroke-dasharray: 6 4; }
+svg .comm-fill { fill: var(--comm-bg) !important; stroke: var(--comm) !important; }
+svg .comm-text { fill: var(--comm-ink) !important; }
+
+/* 끊김 상태 안의 버튼 */
+[data-state="comm"] button {
+  background-color: var(--comm-bg) !important;
+}

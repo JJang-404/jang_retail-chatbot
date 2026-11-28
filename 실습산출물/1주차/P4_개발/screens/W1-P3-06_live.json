@@ -1,0 +1,598 @@
+{
+  "base": "http://localhost:5183",
+  "api": "http://localhost:18080",
+  "started": "2026-11-27T13:53:14.705Z",
+  "steps": {
+    "a": {
+      "rows": [
+        {
+          "id": "EQP-01",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5126 · W08",
+          "title": "LOT-01-261127135126 · LOT-01-261127135126-W08",
+          "overflow": false
+        },
+        {
+          "id": "EQP-02",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5043 · W11",
+          "title": "LOT-02-261127135043 · LOT-02-261127135043-W11",
+          "overflow": false
+        },
+        {
+          "id": "EQP-03",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5000 · W14",
+          "title": "LOT-03-261127135000 · LOT-03-261127135000-W14",
+          "overflow": false
+        },
+        {
+          "id": "EQP-04",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…4917 · W17",
+          "title": "LOT-04-261127134917 · LOT-04-261127134917-W17",
+          "overflow": false
+        },
+        {
+          "id": "EQP-05",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…4834 · W20",
+          "title": "LOT-05-261127134834 · LOT-05-261127134834-W20",
+          "overflow": false
+        },
+        {
+          "id": "EQP-06",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…4751 · W23",
+          "title": "LOT-06-261127134751 · LOT-06-261127134751-W23",
+          "overflow": false
+        },
+        {
+          "id": "EQP-07",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5322 · W01",
+          "title": "LOT-07-261127135322 · LOT-07-261127135322-W01",
+          "overflow": false
+        },
+        {
+          "id": "EQP-08",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5239 · W04",
+          "title": "LOT-08-261127135239 · LOT-08-261127135239-W04",
+          "overflow": false
+        }
+      ],
+      "kpi": [
+        "정상8/8",
+        "최대 수신 지연3.1초",
+        "오늘 알람34건",
+        "오경보(FP)1.2%",
+        "탐지율50%",
+        "판정 웨이퍼331매"
+      ],
+      "per_equipment_chart": [
+        {
+          "id": "EQP-01",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-01 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-02",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-02 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-03",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 4,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-03 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-04",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-04 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-05",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-05 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-06",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-06 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-07",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 99,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-07 · CH-A · RCP-SIN-A 정상"
+        },
+        {
+          "id": "EQP-08",
+          "flagged": 0,
+          "red_dom": 0,
+          "band_vertices": 100,
+          "band_distinct_y": 50,
+          "band_segments": 3,
+          "sensor": "HF_VRMS RF 전압 (V)",
+          "sensor_options": 11,
+          "focus": "EQP-08 · CH-A · RCP-SIN-A 정상"
+        }
+      ],
+      "chart": {
+        "flagged": 0,
+        "red_dom": 0,
+        "band_vertices": 100,
+        "band_distinct_y": 50,
+        "band_segments": 3,
+        "sensor": "HF_VRMS RF 전압 (V)",
+        "sensor_options": 11,
+        "focus": "EQP-01 · CH-A · RCP-SIN-A 정상"
+      }
+    },
+    "b": {
+      "injected_at": "2026-11-27T13:53:37.360Z",
+      "api_anomaly_s": 34.889,
+      "row_red_s": 40.769,
+      "red_points_s": 41.273,
+      "chart": {
+        "flagged": 8,
+        "red_dom": 8,
+        "band_vertices": 100,
+        "band_distinct_y": 2,
+        "band_segments": 3,
+        "sensor": "SPOES_N367 OES N 367 nm (count)",
+        "sensor_options": 11,
+        "focus": "EQP-05 · CH-A · RCP-SIN-A 장비 이상"
+      },
+      "rows": [
+        {
+          "id": "EQP-01",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5126 · W12",
+          "title": "LOT-01-261127135126 · LOT-01-261127135126-W12",
+          "overflow": false
+        },
+        {
+          "id": "EQP-02",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5043 · W15",
+          "title": "LOT-02-261127135043 · LOT-02-261127135043-W15",
+          "overflow": false
+        },
+        {
+          "id": "EQP-03",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5000 · W17",
+          "title": "LOT-03-261127135000 · LOT-03-261127135000-W17",
+          "overflow": false
+        },
+        {
+          "id": "EQP-04",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…4917 · W20",
+          "title": "LOT-04-261127134917 · LOT-04-261127134917-W20",
+          "overflow": false
+        },
+        {
+          "id": "EQP-05",
+          "state": "anomaly",
+          "comm": null,
+          "wafer": "…4834 · W23",
+          "title": "LOT-05-261127134834 · LOT-05-261127134834-W23",
+          "overflow": false
+        },
+        {
+          "id": "EQP-06",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5406 · W01",
+          "title": "LOT-06-261127135406 · LOT-06-261127135406-W01",
+          "overflow": false
+        },
+        {
+          "id": "EQP-07",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5322 · W04",
+          "title": "LOT-07-261127135322 · LOT-07-261127135322-W04",
+          "overflow": false
+        },
+        {
+          "id": "EQP-08",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5239 · W07",
+          "title": "LOT-08-261127135239 · LOT-08-261127135239-W07",
+          "overflow": false
+        }
+      ],
+      "banner": [
+        "장비 EQP-05 · CH-A",
+        "원인 분류 센서 · OES 창 오염 의심",
+        "센서 SPOES_N367 OES N 367 nm",
+        "값 76.45 count(-5.0σ)",
+        "기대값 80.47 count",
+        "판정 규칙 5σ 이상 1매",
+        "권장 조치 해당 센서 판정 제외 후 생산 계속, 센서 점검"
+      ],
+      "recover_s": 67.44,
+      "after_clear": {
+        "rows": [
+          {
+            "id": "EQP-01",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5126 · W16",
+            "title": "LOT-01-261127135126 · LOT-01-261127135126-W16",
+            "overflow": false
+          },
+          {
+            "id": "EQP-02",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5043 · W19",
+            "title": "LOT-02-261127135043 · LOT-02-261127135043-W19",
+            "overflow": false
+          },
+          {
+            "id": "EQP-03",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5000 · W22",
+            "title": "LOT-03-261127135000 · LOT-03-261127135000-W22",
+            "overflow": false
+          },
+          {
+            "id": "EQP-04",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…4917 · W25",
+            "title": "LOT-04-261127134917 · LOT-04-261127134917-W25",
+            "overflow": false
+          },
+          {
+            "id": "EQP-05",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5449 · W03",
+            "title": "LOT-05-261127135449 · LOT-05-261127135449-W03",
+            "overflow": false
+          },
+          {
+            "id": "EQP-06",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5406 · W06",
+            "title": "LOT-06-261127135406 · LOT-06-261127135406-W06",
+            "overflow": false
+          },
+          {
+            "id": "EQP-07",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5322 · W09",
+            "title": "LOT-07-261127135322 · LOT-07-261127135322-W09",
+            "overflow": false
+          },
+          {
+            "id": "EQP-08",
+            "state": "normal",
+            "comm": null,
+            "wafer": "…5239 · W12",
+            "title": "LOT-08-261127135239 · LOT-08-261127135239-W12",
+            "overflow": false
+          }
+        ],
+        "banners": 0,
+        "chart": {
+          "flagged": 9,
+          "red_dom": 9,
+          "band_vertices": 100,
+          "band_distinct_y": 2,
+          "band_segments": 3,
+          "sensor": "SPOES_N367 OES N 367 nm (count)",
+          "sensor_options": 11,
+          "focus": "EQP-05 · CH-A · RCP-SIN-A 정상"
+        }
+      }
+    },
+    "c": {
+      "injected_at": "2026-11-27T13:55:29.198Z",
+      "teal_first_s": 9.074,
+      "down_s": 28.683,
+      "rows": [
+        {
+          "id": "EQP-01",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5126 · W18",
+          "title": "LOT-01-261127135126 · LOT-01-261127135126-W18",
+          "overflow": false
+        },
+        {
+          "id": "EQP-02",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5043 · W21",
+          "title": "LOT-02-261127135043 · LOT-02-261127135043-W21",
+          "overflow": false
+        },
+        {
+          "id": "EQP-03",
+          "state": "down",
+          "comm": "comm",
+          "wafer": "…5000 · W22",
+          "title": "LOT-03-261127135000 · LOT-03-261127135000-W22",
+          "overflow": false
+        },
+        {
+          "id": "EQP-04",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5532 · W02",
+          "title": "LOT-04-261127135532 · LOT-04-261127135532-W02",
+          "overflow": false
+        },
+        {
+          "id": "EQP-05",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5449 · W05",
+          "title": "LOT-05-261127135449 · LOT-05-261127135449-W05",
+          "overflow": false
+        },
+        {
+          "id": "EQP-06",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5406 · W08",
+          "title": "LOT-06-261127135406 · LOT-06-261127135406-W08",
+          "overflow": false
+        },
+        {
+          "id": "EQP-07",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5322 · W11",
+          "title": "LOT-07-261127135322 · LOT-07-261127135322-W11",
+          "overflow": false
+        },
+        {
+          "id": "EQP-08",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5239 · W14",
+          "title": "LOT-08-261127135239 · LOT-08-261127135239-W14",
+          "overflow": false
+        }
+      ],
+      "comm_regions": 10,
+      "pathmap_suspect": [
+        "LINK-03 · 네트워크 담당"
+      ],
+      "recover_s": 17.178,
+      "after_clear": [
+        {
+          "id": "EQP-01",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5126 · W20",
+          "title": "LOT-01-261127135126 · LOT-01-261127135126-W20",
+          "overflow": false
+        },
+        {
+          "id": "EQP-02",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5043 · W23",
+          "title": "LOT-02-261127135043 · LOT-02-261127135043-W23",
+          "overflow": false
+        },
+        {
+          "id": "EQP-03",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5000 · W25",
+          "title": "LOT-03-261127135000 · LOT-03-261127135000-W25",
+          "overflow": false
+        },
+        {
+          "id": "EQP-04",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5532 · W03",
+          "title": "LOT-04-261127135532 · LOT-04-261127135532-W03",
+          "overflow": false
+        },
+        {
+          "id": "EQP-05",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5449 · W06",
+          "title": "LOT-05-261127135449 · LOT-05-261127135449-W06",
+          "overflow": false
+        },
+        {
+          "id": "EQP-06",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5406 · W09",
+          "title": "LOT-06-261127135406 · LOT-06-261127135406-W09",
+          "overflow": false
+        },
+        {
+          "id": "EQP-07",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5322 · W12",
+          "title": "LOT-07-261127135322 · LOT-07-261127135322-W12",
+          "overflow": false
+        },
+        {
+          "id": "EQP-08",
+          "state": "normal",
+          "comm": null,
+          "wafer": "…5239 · W15",
+          "title": "LOT-08-261127135239 · LOT-08-261127135239-W15",
+          "overflow": false
+        }
+      ]
+    },
+    "d": {
+      "editor_on_open": {
+        "value": "",
+        "ghost": "SELECT run_id,\n       count(*)                     AS n_rows",
+        "ghost_id": "SQL-01"
+      },
+      "slot_schema": 1,
+      "sql": [
+        {
+          "id": "SQL-01",
+          "status": "3행 · 120.2 ms ",
+          "rejected": false,
+          "chart": true
+        },
+        {
+          "id": "SQL-02",
+          "status": "24행 · 12.2 ms ",
+          "rejected": false,
+          "chart": true
+        }
+      ],
+      "write_reject": "거절 — SQL 검사기사유: SELECT 1문장이 아님(DELETE)DB 호출 0회. 조치: SELECT 1문장으로 고쳐 다시 실행",
+      "trace_raw": {
+        "kept": "5",
+        "excluded": "7",
+        "filled": "0",
+        "excl_marks": 7,
+        "fill_marks": 0
+      },
+      "trace_pre": {
+        "kept": "5",
+        "excluded": "0",
+        "filled": "0",
+        "excl_marks": 0,
+        "fill_marks": 0
+      },
+      "pp_apply_ms": 201,
+      "pp_msg": "적용 22:56:23 · 다시 계산·그래프 갱신 101 ms(기준 5초 이내, FMC-F010-AC3)",
+      "pp_error": null,
+      "pp_after": {
+        "steps": [
+          "STABILIZE",
+          "DEP",
+          "PURGE",
+          "PUMP"
+        ],
+        "settle_s": 1,
+        "outlier": {
+          "method": "sigma",
+          "k": 4
+        },
+        "missing": "interpolate",
+        "resample_hz": 1,
+        "summary": [
+          "mean"
+        ],
+        "updated_at": "2026-11-27T13:56:23.206Z"
+      },
+      "trace_raw_settle1": {
+        "kept": "8",
+        "excluded": "4",
+        "filled": "0",
+        "excl_marks": 4,
+        "fill_marks": 0
+      },
+      "pp_restored": {
+        "steps": [
+          "STABILIZE",
+          "DEP",
+          "PURGE",
+          "PUMP"
+        ],
+        "settle_s": 3,
+        "outlier": {
+          "method": "sigma",
+          "k": 4
+        },
+        "missing": "interpolate",
+        "resample_hz": 1,
+        "summary": [
+          "mean"
+        ],
+        "updated_at": "2026-11-27T13:56:55.039Z"
+      }
+    },
+    "e": {
+      "ghost": "지금 수신이 늦거나 끊긴 장비 있어요?",
+      "value_after_tab": "지금 수신이 늦거나 끊긴 장비 있어요?",
+      "filled": true
+    }
+  },
+  "console": [],
+  "expected_network_errors": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ],
+  "requests": {
+    "total": 532,
+    "failed": []
+  },
+  "precondition_wait_s": 0.758,
+  "sqlRejectPending": false,
+  "final_demo_state": [],
+  "finished": "2026-11-27T13:57:26.657Z"
+}

@@ -1,0 +1,32 @@
+# 출처(J-6): 리테일 실습산출물/1주차/app/services/retrieval-service/pyproject.toml 을 복사한 뒤 수정
+#   - 그래프 DB 드라이버 의존성 삭제(FMC에 Graph RAG 없음, 정본 FC-08). 나머지 버전은 리테일과 같음.
+[project]
+name = "retrieval-service"
+version = "0.1.0"
+description = "W1-P4-03 FMC retrieval-service — 공개 프로토콜 문서 Hybrid RAG(ES BM25 nori+표준 + Qdrant 벡터 + RRF), 메시지 번호 필터·가중"
+readme = "README.md"
+requires-python = "==3.12.*"
+# R-1: 모든 직접 의존성은 == 정확 버전으로 고정한다(전이 의존성은 uv.lock 이 고정).
+dependencies = [
+    "fastapi==0.162.7",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
+    "pydantic==2.14.3",
+    "elasticsearch==9.5.1",
+    "qdrant-client==1.20.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "live: 실제 ES·Qdrant·임베딩에 붙는 실연동 테스트. 기본 skip, RUN_LIVE=1 일 때만 실행",
+]

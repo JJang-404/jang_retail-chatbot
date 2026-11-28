@@ -1,0 +1,21 @@
+[17:30:08] 클러스터 retail 이미 있음 — 재사용
+[17:30:12] fmc/elasticsearch-nori:9.5.6 노드에 같은 이미지(레이어 일치) 있음
+[17:30:15] fmc/fmc-simulator:0.1.0 노드에 같은 이미지(레이어 일치) 있음
+[17:30:17] fmc/fmc-tracer:0.1.0 노드에 같은 이미지(레이어 일치) 있음
+[17:30:17] postgres:18.7 노드에 있음
+[17:30:18] qdrant/qdrant:v1.20.1 노드에 있음
+  namespace/fmc-app unchanged
+  namespace/fmc-store unchanged
+[17:30:18] Secret fmc-store/fmc-store-secrets 적용 (키: POSTGRES_PASSWORD )
+[17:30:18] Secret fmc-app/fmc-app-secrets 적용 (키: POSTGRES_PASSWORD LITELLM_MASTER_KEY )
+[17:30:19] AI 게이트웨이: 리테일 ai/ai-gateway 공유(ADR-004) — 별칭 3개 확인
+[17:30:19] ConfigMap fmc-app/fmc-ai-endpoint: AI_GATEWAY_URL=http://ai-gateway.ai.svc.cluster.local:4000
+[17:30:19] kubectl apply -k platform/k8s/base
+  namespace/fmc-app unchanged
+  namespace/fmc-store unchanged
+  service/elasticsearch unchanged
+  service/postgresql unchanged
+  service/qdrant unchanged
+  statefulset.apps/elasticsearch configured
+  statefulset.apps/postgresql configured
+  statefulset.apps/qdrant configured

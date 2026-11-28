@@ -1,0 +1,29 @@
+[project]
+name = "fmc-simulator"
+version = "0.1.0"
+description = "FMC 설비 데이터 계약 v0.1과 가상 설비 데이터 시뮬레이터"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "jsonschema==4.26.0",
+    "pyyaml==6.0.4",
+    "rfc3339-validator==0.1.4",
+    "psycopg[binary]==3.3.9",  # fmc-live Bronze 적재(W1-P3-06 A) — fmc-tracer와 같은 버전
+]
+
+[build-system]
+requires = ["uv_build==0.13.8"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[project.scripts]
+fmc-sim = "fmc_simulator.cli:main"
+fmc-validate = "fmc_simulator.validate:main"
+fmc-live = "fmc_simulator.live_main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,29 @@
+# W1-P4-01 리테일 영향 점검 — 작업 전(17:22) / 후(17:31) 비교
+## 파드(ns/이름 재시작수 uid) — 전
+ai/ai-gateway-8546c96c46-82nlf 0 4728e3ec-9330-48ef-afd4-e42a127673c8
+app/agent-orchestrator-6d9dbf479c-sl2fj 0 52e84d43-bb50-4506-89e6-97108f9cee2b
+app/api-gateway-66f8649f47-fw5bp 6 68f25b67-0147-43a2-a304-b0b98d694477
+app/catalog-service-7fc9c74bb7-tkjdb 6 45c34f93-2cfb-49a5-807b-c272d3324e88
+app/chat-service-8645cd6869-x97hl 8 ba9129d3-38d4-49bb-9553-ac7da1f36217
+app/retrieval-service-7cc7686788-mtqfq 2 3c7eeb51-3656-4c1c-9b70-3b62bf6a9857
+app/web-5bcdb664b9-jz8dn 1 62f81290-5d15-40d8-b7d6-c3c0d866c29d
+data/elasticsearch-0 0 cfab60e4-b93e-41b8-9f5f-7e5fd32d477c
+data/neo4j-0 4 722b9c4f-0a2f-4812-8673-96bc5d908103
+data/postgresql-0 4 f879cf9f-c35c-4ebe-a035-68e0c4b4e527
+data/qdrant-0 4 9b302de9-d571-4c38-aacf-137a977e6936
+## diff(전→후) 파드
+차이 없음 (11개)
+## diff(전→후) deploy·sts·svc·cm·secret·ingress resourceVersion
+차이 없음 (30개)
+## http://localhost:8080/
+200
+## 메모리(docker stats, 작업 후)
+k3d-retail-tools 5.355MiB / 9.702GiB
+k3d-retail-serverlb 5.75MiB / 9.702GiB
+k3d-retail-agent-0 2.737GiB / 9.702GiB
+k3d-retail-server-0 3.528GiB / 9.702GiB
+## kubectl top pods -n fmc-store
+NAME              CPU(cores)   MEMORY(bytes)   
+elasticsearch-0   9m           887Mi           
+postgresql-0      9m           46Mi            
+qdrant-0          1m           105Mi           

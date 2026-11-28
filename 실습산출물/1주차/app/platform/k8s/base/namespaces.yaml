@@ -1,0 +1,14 @@
+# FMC W1-P4-01 · 네임스페이스 2개 (ADR-004 — 리테일 app·data·ai 와 나눔)
+# 출처(J-6): 리테일 실습산출물/1주차/app/platform/k8s/base/namespaces.yaml 복사 후 이름 변경
+#   app → fmc-app(서비스·Job), data → fmc-store(PostgreSQL·ES·Qdrant). ai 는 리테일 것을 공유하므로 만들지 않는다.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fmc-app
+  labels: {app.kubernetes.io/part-of: fmc}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fmc-store
+  labels: {app.kubernetes.io/part-of: fmc}

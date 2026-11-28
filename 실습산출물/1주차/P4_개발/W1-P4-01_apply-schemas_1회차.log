@@ -1,0 +1,13 @@
+[17:25:06] fmc_ro 비밀번호 생성(값은 출력하지 않음)
+[17:25:06] Secret fmc-store/fmc-ro 적용 (키: FMC_RO_PASSWORD)
+[17:25:06] Secret fmc-app/fmc-ro 적용 (키: FMC_RO_PASSWORD)
+  fmc_ro: 비밀번호를 환경변수에서 설정함(값은 출력하지 않음)
+[17:25:07] PostgreSQL: V1__init.sql + grant_ro.sql 적용
+  스키마: bronze,chat,gold,ops,silver
+[17:25:08] ES 색인 fmc-kb-v1 + 별칭 fmc-kb 생성
+[17:25:09] Qdrant 컬렉션 fmc_kb_v1 생성
+[17:25:10] Qdrant payload 인덱스 7개 적용
+[17:25:10] Qdrant 별칭 fmc-kb → fmc_kb_v1 생성
+[17:25:10] 완료 — 다음: 적재 Job(kubectl apply -f app/platform/k8s/base/jobs/fmc-load.yaml) → bash app/scripts/verify-infra.sh
+app/scripts/apply-schemas.sh: line 21: 42019 Terminated: 15          kubectl port-forward -n "$1" "svc/$2" "$3:$4" > /dev/null 2>&1
+app/scripts/apply-schemas.sh: line 21: 42035 Terminated: 15          kubectl port-forward -n "$1" "svc/$2" "$3:$4" > /dev/null 2>&1

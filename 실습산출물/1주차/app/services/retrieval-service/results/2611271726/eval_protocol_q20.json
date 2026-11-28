@@ -1,0 +1,465 @@
+{
+  "items": [
+    {
+      "id": "Q01",
+      "query": "S6F11이 뭐예요?",
+      "gold": [
+        "PUB-PDF-CE#c3"
+      ],
+      "top5": [
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-CE#c3",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-POLL#c2",
+        "PUB-PDF-POLL#c3"
+      ],
+      "recall": 1.0,
+      "gold_rank": 2,
+      "top_score": 0.5474,
+      "query_message_ids": [
+        "S6F11"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q02",
+      "query": "S6F11 이벤트 보고가 안 올 때 뭘 점검해야 해?",
+      "gold": [
+        "PUB-PDF-CE#c4"
+      ],
+      "top5": [
+        "PUB-PDF-CE#c3",
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-CE#c2",
+        "PUB-PDF-POLL#c2",
+        "PUB-IA-MSG#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 2,
+      "top_score": 0.7862,
+      "query_message_ids": [
+        "S6F11"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q03",
+      "query": "S1F3 메시지로 무엇을 조회하나요?",
+      "gold": [
+        "PUB-PDF-POLL#c1"
+      ],
+      "top5": [
+        "PUB-PDF-POLL#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-POLL#c2",
+        "PUB-CMF-ALARM#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6454,
+      "query_message_ids": [
+        "S1F3"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q04",
+      "query": "S2F23으로 트레이스를 정의할 때 무엇을 지정해?",
+      "gold": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1"
+      ],
+      "top5": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-CE#c2",
+        "PUB-CIM-FRAMING#c2",
+        "PUB-PDF-POLL#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6156,
+      "query_message_ids": [
+        "S2F23"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q05",
+      "query": "S6F1 트레이스 보고는 언제 오나요?",
+      "gold": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1"
+      ],
+      "top5": [
+        "PUB-PDF-POLL#c3",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-CE#c3",
+        "PUB-PDF-CE#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.5959,
+      "query_message_ids": [
+        "S6F1"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q06",
+      "query": "S5F1 알람 보고는 무슨 메시지야?",
+      "gold": [
+        "PUB-CMF-ALARM#c1"
+      ],
+      "top5": [
+        "PUB-CMF-ALARM#c1",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-POLL#c2",
+        "PUB-PDF-CE#c2",
+        "PUB-PDF-CE#c4"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7458,
+      "query_message_ids": [
+        "S5F1"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q07",
+      "query": "S2F33과 S2F35는 각각 무엇을 하나요?",
+      "gold": [
+        "PUB-PDF-CE#c2"
+      ],
+      "top5": [
+        "PUB-PDF-CE#c2",
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-POLL#c2",
+        "PUB-PDF-POLL#c3",
+        "PUB-CMF-ALARM#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.5107,
+      "query_message_ids": [
+        "S2F33",
+        "S2F35"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q08",
+      "query": "S2F43은 어디에 쓰는 메시지야?",
+      "gold": [
+        "PUB-PDF-SPOOL#c2"
+      ],
+      "top5": [
+        "PUB-PDF-SPOOL#c2",
+        "PUB-PDF-CE#c2",
+        "PUB-IA-MSG#c1",
+        "PUB-CMF-ALARM#c1",
+        "PUB-PDF-POLL#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.5484,
+      "query_message_ids": [
+        "S2F43"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q09",
+      "query": "S1F1 응답에는 어떤 정보가 들어 있나요?",
+      "gold": [
+        "PUB-PDF-POLL#c2",
+        "PUB-IA-MSG#c1"
+      ],
+      "top5": [
+        "PUB-PDF-POLL#c2",
+        "PUB-IA-MSG#c1",
+        "PUB-CMF-ALARM#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-POLL#c3"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6651,
+      "query_message_ids": [
+        "S1F1"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q10",
+      "query": "S1F11은 무엇을 물어보는 메시지인가요?",
+      "gold": [
+        "PUB-PDF-POLL#c1",
+        "PUB-IA-MSG#c1"
+      ],
+      "top5": [
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-POLL#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-POLL#c2",
+        "PUB-CMF-ALARM#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6542,
+      "query_message_ids": [
+        "S1F11"
+      ],
+      "msg_in_top5": true
+    },
+    {
+      "id": "Q11",
+      "query": "설비 시각은 어떤 메시지로 묻고 맞추나요?",
+      "gold": [
+        "PUB-PDF-POLL#c2"
+      ],
+      "top5": [
+        "PUB-IA-MSG#c1",
+        "PUB-PDF-E148#c1",
+        "PUB-WIKI-SECSGEM#c1",
+        "PUB-PDF-CE#c1",
+        "PUB-PDF-POLL#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 5,
+      "top_score": 0.5841,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q12",
+      "query": "HSMS 메시지 헤더는 몇 바이트이고 무엇이 들어 있어?",
+      "gold": [
+        "PUB-SECSGEM-MSG#c1"
+      ],
+      "top5": [
+        "PUB-SECSGEM-MSG#c1",
+        "PUB-PDF-E37#c1",
+        "PUB-WIKI-HSMS#c1",
+        "PUB-WIKI-SECSGEM#c2",
+        "PUB-WIKI-HSMS#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7677,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q13",
+      "query": "Linktest 요청과 응답의 SType 값은?",
+      "gold": [
+        "PUB-SECSGEM-MSG#c2"
+      ],
+      "top5": [
+        "PUB-SECSGEM-MSG#c2",
+        "PUB-SECSGEM-HANDLER#c1",
+        "PUB-SECSGEM-MSG#c1",
+        "PUB-IA-MSG#c1",
+        "PUB-WS-HSMS#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7431,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q14",
+      "query": "통신 장애 동안 메시지를 쌓아 두는 스풀링이란?",
+      "gold": [
+        "PUB-PDF-SPOOL#c1"
+      ],
+      "top5": [
+        "PUB-PDF-SPOOL#c1",
+        "PUB-PDF-E30#c2",
+        "PUB-PDF-SPOOL#c2",
+        "PUB-PDF-CE#c4",
+        "PUB-WS-HSMS#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7544,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q15",
+      "query": "GEM 알람 상태는 몇 가지인가요?",
+      "gold": [
+        "PUB-PDF-ALARM#c1"
+      ],
+      "top5": [
+        "PUB-PDF-ALARM#c1",
+        "PUB-PDF-E30#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-PDF-E30#c2",
+        "PUB-WIKI-SECSGEM#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7496,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q16",
+      "query": "GEM 제어 상태는 어떤 단계로 나뉘나요?",
+      "gold": [
+        "PUB-PDF-E30#c1"
+      ],
+      "top5": [
+        "PUB-PDF-E30#c1",
+        "PUB-PDF-ALARM#c1",
+        "PUB-PDF-CE#c4",
+        "PUB-WIKI-SECSGEM#c2",
+        "PUB-WIKI-SECSGEM#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.703,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q17",
+      "query": "설비 컴퓨터 시계는 어떤 표준으로 맞추나요?",
+      "gold": [
+        "PUB-PDF-E148#c1"
+      ],
+      "top5": [
+        "PUB-PDF-E148#c1",
+        "PUB-WIKI-HSMS#c1",
+        "PUB-WIKI-SECSGEM#c1",
+        "PUB-PDF-E30#c1",
+        "PUB-PDF-POLL#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6967,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q18",
+      "query": "HSMS-SS는 무엇인가요?",
+      "gold": [
+        "PUB-WIKI-HSMS#c2"
+      ],
+      "top5": [
+        "PUB-WIKI-HSMS#c2",
+        "PUB-WIKI-HSMS#c1",
+        "PUB-WIKI-SECSGEM#c2",
+        "PUB-SECSGEM-MSG#c1",
+        "PUB-PDF-E37#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.6473,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q19",
+      "query": "수집 이벤트 번호 CEID란 무엇인가요?",
+      "gold": [
+        "PUB-PDF-CE#c1"
+      ],
+      "top5": [
+        "PUB-PDF-CE#c1",
+        "PUB-PDF-CE#c3",
+        "PUB-PDF-CE#c2",
+        "PUB-CIM-FRAMING#c1",
+        "PUB-PDF-POLL#c2"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.756,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    },
+    {
+      "id": "Q20",
+      "query": "SECS-II 메시지 이름은 stream과 function으로 어떻게 붙이나요?",
+      "gold": [
+        "PUB-PDF-E5#c1"
+      ],
+      "top5": [
+        "PUB-PDF-E5#c1",
+        "PUB-WIKI-SECSGEM#c2",
+        "PUB-PDF-E37#c1",
+        "PUB-SECSGEM-MSG#c1",
+        "PUB-WIKI-HSMS#c1"
+      ],
+      "recall": 1.0,
+      "gold_rank": 1,
+      "top_score": 0.7632,
+      "query_message_ids": [],
+      "msg_in_top5": null
+    }
+  ],
+  "ingest": {
+    "first": {
+      "chunks": {
+        "total": 27,
+        "by_doc_type": {
+          "protocol": 27
+        },
+        "with_msg_id": 10
+      },
+      "rejected_docs": [],
+      "elasticsearch": {
+        "indexed": 27,
+        "pruned": 0,
+        "count": 27
+      },
+      "qdrant": {
+        "indexed": 27,
+        "pruned": 0,
+        "count": 27
+      },
+      "elapsed_ms": 3574
+    },
+    "second": {
+      "chunks": {
+        "total": 27,
+        "by_doc_type": {
+          "protocol": 27
+        },
+        "with_msg_id": 10
+      },
+      "rejected_docs": [],
+      "elasticsearch": {
+        "indexed": 27,
+        "pruned": 0,
+        "count": 27
+      },
+      "qdrant": {
+        "indexed": 27,
+        "pruned": 0,
+        "count": 27
+      },
+      "elapsed_ms": 2029
+    },
+    "idempotent": true
+  },
+  "summary": {
+    "n": 20,
+    "recall_at_5": 1.0,
+    "hit_at_5": 1.0,
+    "doc_hit_at_5": 1.0,
+    "msg_in_top5_rate": 1.0,
+    "msg_queries": 10,
+    "top_score_min": 0.5107,
+    "top_score_max": 0.7862,
+    "top_score_lt_0.6": 5
+  }
+}

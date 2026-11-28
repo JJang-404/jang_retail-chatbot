@@ -1,0 +1,852 @@
+{
+  "screen": "SCR-05",
+  "path": "/data",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "captured_at": "2026-11-27T14:52:38.675Z",
+  "note": "CSS px, 뷰포트 좌상단 기준. 같은 testid가 여러 개면 화면에 보이는 첫 번째 요소의 상자와 전체 개수(count)",
+  "boxes": {
+    "virtual-badge": {
+      "x": 296,
+      "y": 16,
+      "w": 150,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "nav-monitor": {
+      "x": 468,
+      "y": 0,
+      "w": 92,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-pathmap": {
+      "x": 561,
+      "y": 0,
+      "w": 97,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-data": {
+      "x": 657,
+      "y": 0,
+      "w": 110,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-chat": {
+      "x": 767,
+      "y": 0,
+      "w": 65,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "nav-history": {
+      "x": 832,
+      "y": 0,
+      "w": 66,
+      "h": 55,
+      "count": 1,
+      "visible": true
+    },
+    "status-pill": {
+      "x": 982,
+      "y": 12,
+      "w": 85,
+      "h": 32,
+      "count": 1,
+      "visible": true
+    },
+    "clock": {
+      "x": 1194,
+      "y": 16,
+      "w": 151,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "api-mode": {
+      "x": 1359,
+      "y": 16,
+      "w": 65,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "demo-bar": {
+      "x": 0,
+      "y": 56,
+      "w": 1440,
+      "h": 49,
+      "count": 1,
+      "visible": true
+    },
+    "demo-equipment": {
+      "x": 98,
+      "y": 65,
+      "w": 92,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-kind": {
+      "x": 234,
+      "y": 65,
+      "w": 194,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "demo-inject": {
+      "x": 438,
+      "y": 62,
+      "w": 58,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-clear": {
+      "x": 505,
+      "y": 62,
+      "w": 85,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "demo-injected": {
+      "x": 601,
+      "y": 70,
+      "w": 141,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "data-howto": {
+      "x": 16,
+      "y": 113,
+      "w": 1408,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "slot-schema-browser": {
+      "x": 16,
+      "y": 145,
+      "w": 812,
+      "h": 755,
+      "count": 1,
+      "visible": true
+    },
+    "schema-browser": {
+      "x": 16,
+      "y": 145,
+      "w": 812,
+      "h": 755,
+      "count": 1,
+      "visible": true
+    },
+    "sb-tree": {
+      "x": 16,
+      "y": 145,
+      "w": 340,
+      "h": 720,
+      "count": 1,
+      "visible": true
+    },
+    "sb-table-bronze.heartbeat": {
+      "x": 28,
+      "y": 217,
+      "w": 316,
+      "h": 32,
+      "count": 1,
+      "visible": true
+    },
+    "sb-open-bronze.heartbeat": {
+      "x": 56,
+      "y": 220,
+      "w": 252,
+      "h": 25,
+      "count": 1,
+      "visible": true
+    },
+    "sb-table-bronze.trace": {
+      "x": 28,
+      "y": 249,
+      "w": 316,
+      "h": 652,
+      "count": 1,
+      "visible": true
+    },
+    "sb-open-bronze.trace": {
+      "x": 56,
+      "y": 252,
+      "w": 239,
+      "h": 25,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-collect_id": {
+      "x": 56,
+      "y": 283,
+      "w": 94,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-collect_id": {
+      "x": 316,
+      "y": 284,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-equipment_id": {
+      "x": 56,
+      "y": 331,
+      "w": 112,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-equipment_id": {
+      "x": 316,
+      "y": 332,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-svid": {
+      "x": 56,
+      "y": 379,
+      "w": 40,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-svid": {
+      "x": 316,
+      "y": 380,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-value": {
+      "x": 56,
+      "y": 447,
+      "w": 49,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-value": {
+      "x": 316,
+      "y": 448,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-event_ts": {
+      "x": 56,
+      "y": 514,
+      "w": 76,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-event_ts": {
+      "x": 316,
+      "y": 515,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-received_ts": {
+      "x": 56,
+      "y": 582,
+      "w": 103,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-received_ts": {
+      "x": 316,
+      "y": 583,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-ingested_ts": {
+      "x": 56,
+      "y": 669,
+      "w": 103,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-ingested_ts": {
+      "x": 316,
+      "y": 670,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-run_id": {
+      "x": 56,
+      "y": 736,
+      "w": 58,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-dist-bronze.trace-run_id": {
+      "x": 316,
+      "y": 737,
+      "w": 28,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-col-bronze.trace-record": {
+      "x": 56,
+      "y": 785,
+      "w": 58,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-key-bronze.trace-record.sensor_name": {
+      "x": 79,
+      "y": 833,
+      "w": 103,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sb-key-bronze.trace-record.unit": {
+      "x": 79,
+      "y": 883,
+      "w": 40,
+      "h": 17,
+      "count": 1,
+      "visible": true
+    },
+    "sb-key-bronze.trace-record.chamber_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.lot_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.wafer_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.slot_no": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.recipe_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.step_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.step_no": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.link_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.collector_id": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.is_simulated": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-key-bronze.trace-record.source": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-table-ops.alert": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-open-ops.alert": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-empty-schemas": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-main": {
+      "x": 368,
+      "y": 145,
+      "w": 460,
+      "h": 755,
+      "count": 1,
+      "visible": true
+    },
+    "sb-tab-head": {
+      "x": 380,
+      "y": 255,
+      "w": 66,
+      "h": 35,
+      "count": 1,
+      "visible": true
+    },
+    "sb-tab-info": {
+      "x": 450,
+      "y": 255,
+      "w": 66,
+      "h": 35,
+      "count": 1,
+      "visible": true
+    },
+    "sb-tab-describe": {
+      "x": 520,
+      "y": 255,
+      "w": 102,
+      "h": 35,
+      "count": 1,
+      "visible": true
+    },
+    "sb-tab-value_counts": {
+      "x": 627,
+      "y": 255,
+      "w": 138,
+      "h": 35,
+      "count": 1,
+      "visible": true
+    },
+    "sb-head-n": {
+      "x": 763,
+      "y": 294,
+      "w": 53,
+      "h": 30,
+      "count": 1,
+      "visible": true
+    },
+    "sb-meta": {
+      "x": 380,
+      "y": 337,
+      "w": 436,
+      "h": 21,
+      "count": 1,
+      "visible": true
+    },
+    "sb-grid": {
+      "x": 380,
+      "y": 362,
+      "w": 436,
+      "h": 393,
+      "count": 1,
+      "visible": true
+    },
+    "sb-copy-sql": {
+      "x": 658,
+      "y": 762,
+      "w": 46,
+      "h": 27,
+      "count": 1,
+      "visible": true
+    },
+    "sb-insert-sql": {
+      "x": 710,
+      "y": 762,
+      "w": 106,
+      "h": 27,
+      "count": 1,
+      "visible": true
+    },
+    "sb-sql": {
+      "x": 380,
+      "y": 791,
+      "w": 436,
+      "h": 109,
+      "count": 1,
+      "visible": true
+    },
+    "sb-copy-pandas": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-pandas": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sb-note": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sql-panel": {
+      "x": 836,
+      "y": 145,
+      "w": 588,
+      "h": 755,
+      "count": 1,
+      "visible": true
+    },
+    "sql-editor": {
+      "x": 850,
+      "y": 225,
+      "w": 560,
+      "h": 166,
+      "count": 1,
+      "visible": true
+    },
+    "sql-editor-next": {
+      "x": 1336,
+      "y": 396,
+      "w": 74,
+      "h": 27,
+      "count": 1,
+      "visible": true
+    },
+    "sql-run": {
+      "x": 850,
+      "y": 431,
+      "w": 58,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "sql-clear": {
+      "x": 918,
+      "y": 431,
+      "w": 72,
+      "h": 36,
+      "count": 1,
+      "visible": true
+    },
+    "sql-status": {
+      "x": 1326,
+      "y": 437,
+      "w": 84,
+      "h": 24,
+      "count": 1,
+      "visible": true
+    },
+    "sql-executed": {
+      "x": 850,
+      "y": 473,
+      "w": 560,
+      "h": 23,
+      "count": 1,
+      "visible": true
+    },
+    "sql-result-table": {
+      "x": 851,
+      "y": 502,
+      "w": 558,
+      "h": 398,
+      "count": 1,
+      "visible": true
+    },
+    "sql-chart": {
+      "x": 850,
+      "y": 737,
+      "w": 560,
+      "h": 163,
+      "count": 1,
+      "visible": true
+    },
+    "sql-chart-cell": {
+      "x": 850,
+      "y": 760,
+      "w": 560,
+      "h": 140,
+      "count": 1,
+      "visible": true
+    },
+    "sql-examples": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "sql-example": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 10,
+      "visible": false
+    },
+    "preprocess-panel": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-steps": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-step-S1": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-step-S2": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-step-S3": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-settle": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-outlier": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-outlier-method": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-k": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-missing": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-resample": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-summary": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-apply": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "pp-reset": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-panel": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-equipment": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-sensor": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-wafer": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-mode-pre": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-mode-raw": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-chart": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "trace-counts": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "count": 1,
+      "visible": false
+    },
+    "scr-id": {
+      "x": 1374,
+      "y": 877,
+      "w": 56,
+      "h": 20,
+      "count": 1,
+      "visible": true
+    }
+  }
+}

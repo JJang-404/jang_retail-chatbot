@@ -1,0 +1,118 @@
+{
+  "_comment": "W1-P3-02 · FMC 공개 프로토콜 문서 색인 fmc-kb-v1 생성 본문(PUT /fmc-kb-v1), 별칭 fmc-kb. 출처(J-6): 리테일 실습산출물/1주차/app/platform/data/es-index-kb.json 을 복사한 뒤 수정 — 색인 이름 kb-v1/kb → fmc-kb-v1/fmc-kb(2주차 fmc-kb-v2 가 이 별칭을 넘겨받는다), 필드를 FMC 문서 필드(doc_id·title·body·msg_id·source_url·accessed_at·license)로 교체, valid_from·source 삭제, 출처 3항목(FMC-F005-AC3)·재배포 여부·URL 확인 여부 추가. 청크 단위 색인(_id = chunk_id = 문서ID#c번호). 메시지 번호(S6F11 등)는 적재 때 msg_id 키워드 배열로 넣고(FMC-F005-AC2 상위 5개 확인용), nori 가 영문·숫자 토큰을 쪼갤 수 있어 body.std(표준 분석기) 보조 필드를 둔다 — 2026-11-27 임시 ES 9.5.6(nori) _analyze 실측: ko_text 는 'S6F11'을 s·6·f·11 로 쪼개고 std_lower 는 s6f11 하나로 둔다(W1-P3-02_검증.md). analysis-nori 플러그인 필요(리테일 1주차 es Dockerfile 재사용). 적용 전 _comment 키는 제거한다. Neo4j·그래프 없음.",
+  "aliases": {
+    "fmc-kb": {}
+  },
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "tokenizer": {
+        "ko_nori": {
+          "type": "nori_tokenizer",
+          "decompound_mode": "mixed",
+          "discard_punctuation": true
+        }
+      },
+      "filter": {
+        "ko_pos_stop": {
+          "type": "nori_part_of_speech"
+        }
+      },
+      "analyzer": {
+        "ko_text": {
+          "type": "custom",
+          "tokenizer": "ko_nori",
+          "filter": [
+            "ko_pos_stop",
+            "nori_readingform",
+            "lowercase"
+          ]
+        },
+        "std_lower": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase"
+          ]
+        }
+      },
+      "normalizer": {
+        "upper_norm": {
+          "type": "custom",
+          "filter": [
+            "uppercase"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "chunk_id": {
+        "type": "keyword"
+      },
+      "doc_id": {
+        "type": "keyword"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "ko_text",
+        "fields": {
+          "raw": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "section": {
+        "type": "keyword"
+      },
+      "body": {
+        "type": "text",
+        "analyzer": "ko_text",
+        "fields": {
+          "std": {
+            "type": "text",
+            "analyzer": "std_lower"
+          }
+        }
+      },
+      "msg_id": {
+        "type": "keyword",
+        "normalizer": "upper_norm"
+      },
+      "source_url": {
+        "type": "keyword",
+        "ignore_above": 2048
+      },
+      "accessed_at": {
+        "type": "date",
+        "format": "yyyy-MM-dd"
+      },
+      "license": {
+        "type": "keyword"
+      },
+      "redistribution": {
+        "type": "keyword"
+      },
+      "url_verified": {
+        "type": "boolean"
+      },
+      "verify_note": {
+        "type": "text",
+        "index": false
+      },
+      "is_lecture_material": {
+        "type": "boolean"
+      },
+      "doc_type": {
+        "type": "keyword"
+      },
+      "tags": {
+        "type": "keyword"
+      }
+    }
+  }
+}

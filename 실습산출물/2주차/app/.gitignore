@@ -1,0 +1,9 @@
+# 재현 가능한 대용량 산출물은 커밋하지 않는다(같은 --seed → 같은 바이트, generate.py 로 다시 만든다).
+# manifest.json(건수·해시·결함 요약)·문서 서지(bronze_docs.jsonl)는 작아서 커밋한다.
+data/raw/equipment/
+data/raw/test_defects/*.jsonl
+data/raw_generate_run.log
+# 추출 원문 전문(저작권 — 로컬 RAG 전용, 배포 코퍼스에 넣지 않는다. W2-P1-02 §4)
+data/local/
+__pycache__/
+*.pyc

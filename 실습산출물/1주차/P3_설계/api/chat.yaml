@@ -1,0 +1,463 @@
+openapi: 3.1.0
+info:
+  title: chat-service API (FMC)
+  version: 0.1.0
+  summary: 채팅 스트림 중계, 대화·메시지·피드백 저장·조회 (api-gateway 경유)
+  description: |
+    W1-P3-01(FMC판) 초안. 출처: 리테일 `실습산출물/1주차/P3_설계/api/chat.yaml`(0.1.0)을 복사해 FMC로 고침(J-6).
+    구성요소 FC-03(1주차 chat-service 재사용). PostgreSQL `chat` 스키마의 소유자.
+    `POST /api/chat/stream`은 fmc-agent의 SSE 이벤트(agent·citation·token·done·error, FMC-F006-AC1)를
+    내용 변경 없이 중계하고, done 시점에 메시지를 저장한다. 사용자 입력은 PII 마스킹 후 저장한다(FC-03).
+    이벤트 스키마의 정본은 agent.yaml의 StreamEvent이며 아래에 같은 정의를 둔다(두 파일을 같이 고친다).
+
+    리테일과 바뀐 점: `mode` = `operator` 하나(ADR-202), 문구 옵션(options) 삭제, StreamEvent를 agent.yaml(FMC)과 맞춤.
+  license:
+    name: 교육 실습용(비공개)
+    identifier: LicenseRef-Training
+servers:
+  - url: /
+    description: 같은 출처 — 브라우저 기준 http://fmc.localhost:8080 (Ingress → api-gateway, ADR-004 제안)
+security: []
+tags:
+  - name: chat
+    description: 채팅 스트림
+  - name: conversation
+    description: 대화·메시지 이력
+  - name: feedback
+    description: 답변 피드백
+paths:
+  /api/chat/stream:
+    post:
+      tags: [chat]
+      operationId: streamChat
+      summary: 질문을 보내고 답변을 SSE로 받는다
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: SSE 스트림(text/event-stream). 15초마다 keep-alive 주석 줄
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/StreamEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '504':
+          description: 스트림 시작 전 하위 서비스 타임아웃
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/chat/conversations:
+    post:
+      tags: [conversation]
+      operationId: createConversation
+      summary: 새 대화 만들기
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode:
+                  type: string
+                  enum: [operator]
+      responses:
+        '201':
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      tags: [conversation]
+      operationId: listConversations
+      summary: 대화 목록(최근 순)
+      parameters:
+        - name: rating
+          in: query
+          description: 피드백 필터
+          schema:
+            type: string
+            enum: [up, down, none]
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 대화 페이지
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/chat/conversations/{conversationId}/messages:
+    get:
+      tags: [conversation]
+      operationId: listMessages
+      summary: 대화의 메시지(작성 시각 순)
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 메시지 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/chat/messages/{messageId}/feedback:
+    put:
+      tags: [feedback]
+      operationId: putFeedback
+      summary: 답변 피드백 저장(재평가는 덮어쓰기)
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+      responses:
+        '200':
+          description: 저장됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/chat/feedback:
+    get:
+      tags: [feedback]
+      operationId: listFeedback
+      summary: 피드백 목록(최근 순)
+      parameters:
+        - name: rating
+          in: query
+          schema:
+            type: string
+            enum: [up, down]
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 피드백 페이지
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Feedback'
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: 없으면 api-gateway가 부여
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  responses:
+    BadRequest:
+      description: 요청 형식 오류
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 대상 없음
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ChatRequest:
+      type: object
+      required: [message, mode]
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: 없으면 새 대화를 만든다
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          examples: ['EQP-03 데이터가 안 들어와요']
+        mode:
+          type: string
+          enum: [operator]
+    Conversation:
+      type: object
+      required: [conversation_id, mode, created_at]
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [operator]
+        title:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ConversationPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    Message:
+      type: object
+      required: [message_id, conversation_id, role, content, created_at]
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CitationEvent'
+        route:
+          type: array
+          items:
+            type: string
+        sql:
+          type: [string, 'null']
+          description: F2 답변이면 실행한 SQL(FMC-F004-AC1)
+        request_id:
+          type: string
+        ttft_ms:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    FeedbackRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: string
+          enum: [up, down]
+        reason:
+          type: string
+          maxLength: 500
+    Feedback:
+      type: object
+      required: [message_id, rating, updated_at]
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        rating:
+          type: string
+          enum: [up, down]
+        reason:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    StreamEvent:
+      description: SSE data 페이로드(정본 agent.yaml, FMC-F006-AC1 5종)
+      oneOf:
+        - $ref: '#/components/schemas/AgentEvent'
+        - $ref: '#/components/schemas/CitationEvent'
+        - $ref: '#/components/schemas/TokenEvent'
+        - $ref: '#/components/schemas/DoneEvent'
+        - $ref: '#/components/schemas/ErrorEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          agent: '#/components/schemas/AgentEvent'
+          citation: '#/components/schemas/CitationEvent'
+          token: '#/components/schemas/TokenEvent'
+          done: '#/components/schemas/DoneEvent'
+          error: '#/components/schemas/ErrorEvent'
+    AgentEvent:
+      type: object
+      required: [type, node, status]
+      properties:
+        type:
+          const: agent
+        node:
+          type: string
+          enum: [router, diag_agent, nl2sql_agent, faq_agent, critic, clarify, responder]
+        status:
+          type: string
+          enum: [start, end]
+        detail:
+          type: string
+    CitationEvent:
+      type: object
+      required: [type, id, source_type, title]
+      properties:
+        type:
+          const: citation
+        id:
+          type: string
+        source_type:
+          type: string
+          enum: [path_status, alert, query, protocol, guide]
+        title:
+          type: string
+        snippet:
+          type: string
+        score:
+          type: [number, 'null']
+        url:
+          type: string
+          format: uri
+    TokenEvent:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          const: token
+        text:
+          type: string
+    DoneEvent:
+      type: object
+      required: [type, route, simulated]
+      properties:
+        type:
+          const: done
+        conversation_id:
+          type: string
+          format: uuid
+          description: chat-service가 저장 후 덧붙인다
+        message_id:
+          type: string
+          format: uuid
+          description: chat-service가 저장 후 덧붙인다
+        route:
+          type: array
+          items:
+            type: string
+        needs_review:
+          type: boolean
+        refusal:
+          $ref: '#/components/schemas/Refusal'
+        sql:
+          type: [string, 'null']
+        clarify:
+          type: object
+          required: [options]
+          properties:
+            options:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: string
+        simulated:
+          type: boolean
+        latency_ms:
+          type: object
+          properties:
+            ttft:
+              type: integer
+            total:
+              type: integer
+    Refusal:
+      type: [object, 'null']
+      required: [kind, reason]
+      properties:
+        kind:
+          type: string
+          enum: [sql_rejected, no_evidence]
+        reason:
+          type: string
+    ErrorEvent:
+      type: object
+      required: [type, code, message, request_id]
+      properties:
+        type:
+          const: error
+        code:
+          type: string
+          enum: [UPSTREAM_TIMEOUT, UPSTREAM_ERROR, BAD_REQUEST, INTERNAL]
+        message:
+          type: string
+        request_id:
+          type: string
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string

@@ -1,0 +1,17 @@
+| 검증 항목 | 기준 | 결과 | 증적 |
+|---|---|---|---|
+| FC-01~14가 설계 표(§1.1)에 있음 | 정본 14개 중 누락 0 | PASS | 정본 14 · 표 14 · 누락 [] |
+| 서비스 8개 표(책임·데이터·통신·포트) | 8행, 포트·네임스페이스 공란 0 | PASS | 행 8 · 공란 [] |
+| 모든 FR → 서비스 ≥ 1 (W1-P2-01 §2) | FR 10개 미매핑 0 | PASS | FR 10 · 미매핑 [] |
+| FR 서비스 열 ⊇ 추적성 매트릭스 FC | 누락 0 | PASS | 누락 {} |
+| OpenAPI 4개 · 인벤토리 경로 유지 | 파일 4 · 빠진 경로 0 | PASS | 파일 4 · 빠진 경로 {} |
+| 스트림 이벤트 5종(FMC-F006-AC1) | agent·chat 모두 5종, 정의 일치 | PASS | agent ['agent', 'citation', 'done', 'error', 'token'] · chat 같음=True · 정의 일치=True |
+| mode = operator 하나(ADR-202) | enum [operator] | PASS | ['operator'] |
+| api-gateway 라우트(/api/chat/** · /api/fmc/**) | 두 접두사와 타임아웃 기재 | PASS | §2.1 표 |
+| AI 게이트웨이 별칭·폴백·타임아웃·사용량 | 별칭 3 · 폴백 chat-large→chat-small · 사용량 | PASS | §3 |
+| 시퀀스 FSD-01~03 점검 + 게이트웨이 2종 | 3개 점검, 보충 SEQ-F00에 둘 다 | PASS | 점검 ['FSD-01', 'FSD-02', 'FSD-03'] · SEQ-F00 두 게이트웨이=True |
+| 코드 펜스 짝 | 짝수 | PASS | ``` 6개, mermaid 3개 |
+| 상대 링크(파일·앵커) | 깨짐 0 | PASS | 링크 110 · 깨짐 [] |
+| 정본 60자 초과 줄 복사 없음(J-5) | 0건 | PASS | [] |
+
+종합: PASS (13/13)
